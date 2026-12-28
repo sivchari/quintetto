@@ -1,4 +1,4 @@
-github.com/sivchari/go-quint v0.0.0-20261228152639-c22fcf5672e1 h1:J97DxXFNduZ92L7eei5a68wDylY4eg49IezXQxsFppc=
-github.com/sivchari/go-quint v0.0.0-20261228152639-c22fcf5672e1/go.mod h1:TVelHL6+IVPFIhRwm54eDg1M+2yzOFJ17yeOAcZ2UDM=
-github.com/sivchari/quintwasm2go v0.0.0-20261228150207-1d1b9412eca1 h1:lyn4CX1MXAAjUtVq+q17X6UzbvFuGr1g9Rg6BMJJm/8=
-github.com/sivchari/quintwasm2go v0.0.0-20261228150207-1d1b9412eca1/go.mod h1:2U5jgFjdPOnRrvRrPECNWdpFcnZgR1BrSVa7EER+cCo=
+github.com/sivchari/go-quint v0.1.0 h1:tMgm4/PlelMIQ9rCVqxGu5oTg4icudSmw4JfwHmHMTs=
+github.com/sivchari/go-quint v0.1.0/go.mod h1:/pYPOGo4MBzkTW6UlZMCXRJ2CVDFA5KfZl0CfbuMtB8=
+github.com/sivchari/quintwasm2go v0.0.1 h1:D6cgZdYuBCZIQWiQ/JrWJobI7Uy6Xb+zod85xM7VFKE=
+github.com/sivchari/quintwasm2go v0.0.1/go.mod h1:2U5jgFjdPOnRrvRrPECNWdpFcnZgR1BrSVa7EER+cCo=
