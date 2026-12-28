@@ -13,7 +13,7 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go test -race ./...
-      - run: go run ./cmd/quintetto test ./example/counter.qnt
-      - run: go run ./cmd/quintetto generate ./example/counter.qnt
+      - run: go run ./cmd/quintetto check ./example/counter.qnt
       - run: go test ./...
         working-directory: example
+      - run: sh scripts/test-fixtures.sh

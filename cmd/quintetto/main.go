@@ -12,8 +12,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
-	"strings"
 	"unicode"
 
 	"github.com/sivchari/go-quint"
@@ -29,8 +27,8 @@ func main() {
 }
 
 func run(args []string) error {
-	if len(args) != 2 || (args[0] != "generate" && args[0] != "test") {
-		return errors.New("usage: quintetto {generate|test} path/to/model.qnt")
+	if len(args) != 2 || (args[0] != "generate" && args[0] != "check" && args[0] != "test") {
+		return errors.New("usage: quintetto {generate|check|test} path/to/model.qnt")
 	}
 	specPath, err := filepath.Abs(args[1])
 	if err != nil {
@@ -40,6 +38,9 @@ func run(args []string) error {
 	source, err := os.ReadFile(specPath)
 	if err != nil {
 		return err
+	}
+	if args[0] == "check" {
+		return check(dir, entry, source)
 	}
 	spec, err := quint.Parse(string(source))
 	if err != nil {
@@ -79,25 +80,50 @@ func run(args []string) error {
 		return fmt.Errorf("Quint simulation returned %s", result.Status)
 	}
 
-	data, err := generate(pkg.Name, name, methods, result.Traces)
+	test, data := outputPaths(entry)
+	filename := filepath.Join(dir, test)
+	if err := requireGenerated(filename, true); err != nil {
+		return err
+	}
+	plan, err := planReplay(pkg.Name, name, data, spec.Modules[0], methods)
 	if err != nil {
 		return err
 	}
-	filename := filepath.Join(dir, strings.TrimSuffix(entry, ".qnt")+"_quintetto_test.go")
-	if previous, err := os.ReadFile(filename); err == nil {
-		if !bytes.HasPrefix(previous, []byte(banner)) {
-			return fmt.Errorf("refusing to overwrite %s", filename)
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
+	recorded, err := makeFixture(entry, source, plan, result.Traces)
+	if err != nil {
 		return err
 	}
-	if args[0] == "generate" {
-		if err := runTest(dir, filename, data, ""); err != nil {
+	jsonData, err := json.MarshalIndent(recorded, "", "  ")
+	if err != nil {
+		return err
+	}
+	jsonData = append(jsonData, '\n')
+
+	if args[0] == "test" {
+		// Keep the existing one-shot test command independent of saved fixtures.
+		temp, err := os.MkdirTemp("", "quintetto-cases-")
+		if err != nil {
 			return err
 		}
-		return os.WriteFile(filename, data, 0o644)
+		defer os.RemoveAll(temp)
+		plan.Fixture = filepath.Join(temp, "cases.json")
+		if err := os.WriteFile(plan.Fixture, jsonData, 0o600); err != nil {
+			return err
+		}
+		runner, err := emitReplay(plan)
+		if err != nil {
+			return err
+		}
+		return runTest(dir, filename, runner, "TestQuintetto"+name)
 	}
-	return runTest(dir, filename, data, "TestQuintetto"+name)
+	runner, err := emitReplay(plan)
+	if err != nil {
+		return err
+	}
+	if err := runTest(dir, filename, runner, ""); err != nil {
+		return err
+	}
+	return saveReplay(filename, filepath.Join(dir, data), runner, jsonData)
 }
 
 func exported(name string) (string, error) {
@@ -113,8 +139,8 @@ func exported(name string) (string, error) {
 	return result, nil
 }
 
-func signatures(dir string, files []string, receiver string) (map[string][]string, error) {
-	methods := make(map[string][]string)
+func signatures(dir string, files []string, receiver string) (map[string][]parameter, error) {
+	methods := make(map[string][]parameter)
 	fset := token.NewFileSet()
 	for _, file := range files {
 		tree, err := parser.ParseFile(fset, filepath.Join(dir, file), nil, 0)
@@ -137,113 +163,23 @@ func signatures(dir string, files []string, receiver string) (map[string][]strin
 			if _, found := methods[fn.Name.Name]; found {
 				return nil, fmt.Errorf("ambiguous Go method %s.%s", receiver, fn.Name.Name)
 			}
-			var names []string
+			var params []parameter
 			for _, param := range fn.Type.Params.List {
+				var typ bytes.Buffer
+				if err := format.Node(&typ, fset, param.Type); err != nil {
+					return nil, err
+				}
 				if len(param.Names) == 0 {
-					names = append(names, "")
+					params = append(params, parameter{Type: typ.String()})
 				}
 				for _, name := range param.Names {
-					names = append(names, name.Name)
+					params = append(params, parameter{Name: name.Name, Type: typ.String()})
 				}
 			}
-			methods[fn.Name.Name] = names
+			methods[fn.Name.Name] = params
 		}
 	}
 	return methods, nil
-}
-
-func generate(pkg, receiver string, methods map[string][]string, traces []quint.Trace) ([]byte, error) {
-	var out bytes.Buffer
-	fmt.Fprintf(&out, "%s\npackage %s\nimport \"testing\"\n\nfunc TestQuintetto%s(t *testing.T) {\n", banner, pkg, receiver)
-	var transitions int
-	actions := make(map[string]string)
-	for index, trace := range traces {
-		fmt.Fprintf(&out, "t.Run(%q, func(t *testing.T) {\nvar model %s\n", fmt.Sprintf("trace_%d", index), receiver)
-		for _, state := range trace.States {
-			action, err := exported(state.Action)
-			if err != nil {
-				return nil, err
-			}
-			if previous, ok := actions[action]; ok && previous != state.Action {
-				return nil, fmt.Errorf("actions %q and %q both match Go method %s", previous, state.Action, action)
-			}
-			actions[action] = state.Action
-			if err := writeState(&out, receiver, methods, action, state); err != nil {
-				return nil, fmt.Errorf("trace %d step %d: %w", index, state.Index, err)
-			}
-		}
-		fmt.Fprintln(&out, "})")
-		transitions += max(0, len(trace.States)-1)
-	}
-	if transitions == 0 {
-		return nil, errors.New("Quint produced no transitions to test")
-	}
-	fmt.Fprintln(&out, "}")
-	return format.Source(out.Bytes())
-}
-
-func writeState(out *bytes.Buffer, receiver string, methods map[string][]string, action string, state quint.State) error {
-	params, ok := methods[action]
-	if !ok {
-		return fmt.Errorf("action %q needs Go method %s.%s", state.Action, receiver, action)
-	}
-	args := make([]string, 0, len(params))
-	if len(params) != len(state.Picks) {
-		return fmt.Errorf("action %q recorded %d inputs for %d parameters", state.Action, len(state.Picks), len(params))
-	}
-	for _, param := range params {
-		value, ok := state.Picks[param]
-		if !ok {
-			return fmt.Errorf("action %q needs a recorded input named %q", state.Action, param)
-		}
-		arg, err := literal(value)
-		if err != nil {
-			return err
-		}
-		args = append(args, arg)
-	}
-	fmt.Fprintf(out, "model.%s(%s)\n", action, strings.Join(args, ", "))
-	names := make([]string, 0, len(state.Variables))
-	for name := range state.Variables {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	seen := make(map[string]bool)
-	for _, name := range names {
-		field, err := exported(name)
-		if err != nil {
-			return err
-		}
-		if seen[field] {
-			return fmt.Errorf("multiple state variables match Go field %s", field)
-		}
-		seen[field] = true
-		want, err := literal(state.Variables[name])
-		if err != nil {
-			return err
-		}
-		message := fmt.Sprintf("step %d (%s), %s: got %%v, want %%v", state.Index, state.Action, name)
-		fmt.Fprintf(out, "if got := model.%s; got != %s { t.Fatalf(%q, got, %q) }\n", field, want, message, want)
-	}
-	return nil
-}
-
-func literal(value quint.Value) (string, error) {
-	if n, err := quint.BigInt(value); err == nil {
-		return n.String(), nil
-	}
-	var decoded any
-	if err := json.Unmarshal(value, &decoded); err != nil {
-		return "", err
-	}
-	switch v := decoded.(type) {
-	case string:
-		return fmt.Sprintf("%q", v), nil
-	case bool:
-		return fmt.Sprint(v), nil
-	default:
-		return "", fmt.Errorf("unsupported Quint value %s", string(value))
-	}
 }
 
 func runTest(dir, path string, source []byte, test string) error {

@@ -1,0 +1,3031 @@
+{
+  "sources": {
+    "counter.qnt": "sha256:70954aa778146d966653ec4c0f55c8f67a2adb349d46c4417e8c69564c254a6b"
+  },
+  "traces": [
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 1
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 2
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 3
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 5
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 8
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 10
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 13
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 14
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 17
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 18
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 19
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 20
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 23
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 25
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 27
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 28
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 30
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 33
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 36
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 37
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 1
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 3
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 4
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 6
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 7
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 9
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 11
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 12
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 13
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 15
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 16
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 17
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 18
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 19
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 22
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 23
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 26
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 29
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 30
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 31
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 3
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 6
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 9
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 10
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 13
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 15
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 16
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 17
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 19
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 20
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 21
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 22
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 24
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 27
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 29
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 32
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 33
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 34
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 35
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 36
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 1
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 2
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 3
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 4
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 6
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 7
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 8
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 9
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 11
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 13
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 14
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 16
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 17
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 18
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 19
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 22
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 25
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 26
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 28
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 31
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 2
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 4
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 7
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 10
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 11
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 12
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 13
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 16
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 17
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 20
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 23
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 26
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 29
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 31
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 34
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 36
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 38
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 41
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 43
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 46
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 1
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 2
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 3
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 6
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 8
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 10
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 11
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 12
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 15
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 16
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 17
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 19
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 20
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 22
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 23
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 24
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 25
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 27
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 30
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 33
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 1
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 3
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 4
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 5
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 8
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 11
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 12
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 15
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 17
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 19
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 22
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 24
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 25
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 26
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 27
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 30
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 32
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 34
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 36
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 38
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 3
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 6
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 7
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 8
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 11
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 12
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 13
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 16
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 19
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 20
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 21
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 22
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 23
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 25
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 26
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 29
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 30
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 32
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 33
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 36
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 1
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 4
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 5
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 8
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 11
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 12
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 13
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 15
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 17
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 18
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 19
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 21
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 23
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 24
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 25
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 26
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 27
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 29
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 31
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 33
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 1
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 2
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 5
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 8
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 9
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 10
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 12
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 14
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 16
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 17
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 19
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 20
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 21
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 24
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 26
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 29
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 31
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 34
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 35
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 37
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 2
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 5
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 8
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 9
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 11
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 14
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 17
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 19
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 22
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 24
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 26
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 29
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 30
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 31
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 32
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 33
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 34
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 35
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 36
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 38
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 3
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 6
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 7
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 9
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 12
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 15
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 16
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 17
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 18
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 20
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 21
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 22
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 25
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 27
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 28
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 29
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 30
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 33
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 34
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 35
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 3
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 6
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 9
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 10
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 11
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 12
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 13
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 14
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 17
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 20
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 21
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 22
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 23
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 24
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 27
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 28
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 30
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 31
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 34
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 36
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 1
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 3
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 4
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 7
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 9
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 10
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 12
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 13
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 15
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 16
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 18
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 19
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 22
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 23
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 25
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 26
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 27
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 28
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 31
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 34
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 3
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 4
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 7
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 9
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 10
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 13
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 15
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 16
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 17
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 20
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 22
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 23
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 24
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 27
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 28
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 29
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 30
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 33
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 36
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 37
+        }
+      }
+    ],
+    [
+      {
+        "action": "init",
+        "args": [],
+        "want": {
+          "n": 0
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 1
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 2
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 5
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 8
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 10
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 12
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 13
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 14
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 15
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 16
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 18
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          2
+        ],
+        "want": {
+          "n": 20
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 21
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 22
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 23
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 24
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          3
+        ],
+        "want": {
+          "n": 27
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 28
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 29
+        }
+      },
+      {
+        "action": "inc",
+        "args": [
+          1
+        ],
+        "want": {
+          "n": 30
+        }
+      }
+    ]
+  ]
+}
