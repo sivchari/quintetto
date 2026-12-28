@@ -27,8 +27,8 @@ func main() {
 }
 
 func run(args []string) error {
-	if len(args) != 2 || (args[0] != "generate" && args[0] != "check" && args[0] != "test") {
-		return errors.New("usage: quintetto {generate|check|test} path/to/model.qnt")
+	if len(args) != 2 || (args[0] != "init" && args[0] != "generate" && args[0] != "check" && args[0] != "test") {
+		return errors.New("usage: quintetto {init|generate|check|test} path/to/model.qnt")
 	}
 	specPath, err := filepath.Abs(args[1])
 	if err != nil {
@@ -48,6 +48,9 @@ func run(args []string) error {
 	}
 	if len(spec.Modules) != 1 {
 		return errors.New("quintetto requires a single Quint module")
+	}
+	if args[0] == "init" {
+		return writeScaffold(dir, spec)
 	}
 
 	list := exec.Command("go", "list", "-json", ".")
