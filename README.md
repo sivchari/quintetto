@@ -4,8 +4,8 @@ Generate and run Go tests from a Quint specification using deterministic simulat
 
 ```sh
 go install github.com/sivchari/quintetto/cmd/quintetto@latest
-quintetto generate ./example/counter.qnt
-quintetto test ./example/counter.qnt
+quintetto generate ./counter.qnt
+go test ./...
 ```
 
 Place a single-module specification in the Go package directory. The module
@@ -15,11 +15,24 @@ The initial state is checked after calling the `Init` method on a zero-value
 receiver. Choose named actions in `step` and give each Quint `nondet` choice
 the name of its corresponding Go parameter.
 
-The initial release supports integer, boolean and string inputs and state fields.
-Go checks that the generated code type-checks against the package, including
-whether integer literals fit the field and parameter types. Tests compare state
-after every recorded action. A failed Quint invariant stops test generation.
+Supported inputs and state fields are integers, booleans and strings. Tests
+decode values into the corresponding Go types and compare state after every
+recorded action. A failed Quint invariant stops test generation.
 
-`generate` writes a standalone Go test beside the specification. `test` uses
-the same generated test via a temporary Go overlay. Both commands need Go
-to load the target package. Model execution uses the embedded Quint runtime.
+`generate` writes a standalone Go test beside the specification and its traces
+to `testdata/counter.quintetto.json`. Commit both artifacts. Changes to traces
+and expected values produce JSON diffs while the Go bindings stay the same.
+
+Run these commands in CI to check freshness and execute the saved cases.
+
+```sh
+quintetto check ./counter.qnt
+go test ./...
+```
+
+`check` compares the saved source hash with the current specification and
+requires both artifacts. It reads files without running Quint. Go tests use
+the committed JSON, including while a specification is being edited.
+
+The one-shot `quintetto test` command remains available. It runs freshly
+sampled traces from temporary files.
