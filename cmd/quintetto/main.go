@@ -27,30 +27,33 @@ func main() {
 }
 
 func run(args []string) error {
-	if len(args) != 2 || (args[0] != "init" && args[0] != "generate" && args[0] != "check" && args[0] != "test") {
-		return errors.New("usage: quintetto {init|generate|check|test} path/to/model.qnt")
+	command, input, options, err := commandArgs(args)
+	if err != nil {
+		return err
 	}
-	specPath, err := filepath.Abs(args[1])
+	specPath, err := filepath.Abs(input)
 	if err != nil {
 		return err
 	}
 	dir, entry := filepath.Split(specPath)
-	source, err := os.ReadFile(specPath)
+	if command == "check" {
+		return check(dir, entry)
+	}
+	files, modules, err := loadSources(dir, entry)
 	if err != nil {
 		return err
 	}
-	if args[0] == "check" {
-		return check(dir, entry, source)
-	}
-	spec, err := quint.Parse(string(source))
+	spec, err := quint.ParseFiles(entry, files)
 	if err != nil {
 		return err
 	}
-	if len(spec.Modules) != 1 {
-		return errors.New("quintetto requires a single Quint module")
+	module, err := entryModule(spec, entry, options.Main, modules)
+	if err != nil {
+		return err
 	}
-	if args[0] == "init" {
-		return writeScaffold(dir, spec)
+	options.Main = module.Name
+	if command == "init" {
+		return writeScaffold(dir, spec, module)
 	}
 
 	list := exec.Command("go", "list", "-json", ".")
@@ -67,7 +70,7 @@ func run(args []string) error {
 	if err := json.Unmarshal(output, &pkg); err != nil {
 		return err
 	}
-	name, err := exported(spec.Modules[0].Name)
+	name, err := exported(module.Name)
 	if err != nil {
 		return err
 	}
@@ -75,7 +78,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	result, err := spec.Simulate(quint.Options{Seed: 42, MaxSteps: 20, MaxSamples: 16, NTraces: 16})
+	result, err := spec.Simulate(options)
 	if err != nil {
 		return err
 	}
@@ -88,11 +91,11 @@ func run(args []string) error {
 	if err := requireGenerated(filename, true); err != nil {
 		return err
 	}
-	plan, err := planReplay(pkg.Name, name, data, spec.Modules[0], methods)
+	plan, err := planReplay(pkg.Name, name, data, spec.Modules, methods, result.Traces)
 	if err != nil {
 		return err
 	}
-	recorded, err := makeFixture(entry, source, plan, result.Traces)
+	recorded, err := makeFixture(files, options, plan, result.Traces)
 	if err != nil {
 		return err
 	}
@@ -102,7 +105,7 @@ func run(args []string) error {
 	}
 	jsonData = append(jsonData, '\n')
 
-	if args[0] == "test" {
+	if command == "test" {
 		// Keep the existing one-shot test command independent of saved fixtures.
 		temp, err := os.MkdirTemp("", "quintetto-cases-")
 		if err != nil {
@@ -142,8 +145,8 @@ func exported(name string) (string, error) {
 	return result, nil
 }
 
-func signatures(dir string, files []string, receiver string) (map[string][]parameter, error) {
-	methods := make(map[string][]parameter)
+func signatures(dir string, files []string, receiver string) (map[string]methodSignature, error) {
+	methods := make(map[string]methodSignature)
 	fset := token.NewFileSet()
 	for _, file := range files {
 		tree, err := parser.ParseFile(fset, filepath.Join(dir, file), nil, 0)
@@ -179,7 +182,19 @@ func signatures(dir string, files []string, receiver string) (map[string][]param
 					params = append(params, parameter{Name: name.Name, Type: typ.String()})
 				}
 			}
-			methods[fn.Name.Name] = params
+			sig := methodSignature{Params: params}
+			if fn.Type.Results != nil {
+				for _, field := range fn.Type.Results.List {
+					var typ bytes.Buffer
+					if err := format.Node(&typ, fset, field.Type); err != nil {
+						return nil, err
+					}
+					for range max(1, len(field.Names)) {
+						sig.Returns = append(sig.Returns, typ.String())
+					}
+				}
+			}
+			methods[fn.Name.Name] = sig
 		}
 	}
 	return methods, nil

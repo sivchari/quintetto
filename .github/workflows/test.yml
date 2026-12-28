@@ -18,3 +18,4 @@ jobs:
       - run: go test ./...
         working-directory: example
       - run: sh scripts/test-fixtures.sh
+      - run: sh scripts/test-extended.sh
