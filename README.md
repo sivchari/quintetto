@@ -8,6 +8,17 @@ quintetto generate ./example/counter.qnt
 quintetto test ./example/counter.qnt
 ```
 
+## Start from a Quint specification
+
+Place the specification in a directory without Go sources and run
+`quintetto init ./counter.qnt`. The command creates an editable Go file
+with the state struct and method signatures for scalar state and inputs.
+Run `go mod init` if the directory is outside a Go module, then implement the
+initial state in `Init` and the transitions in the action methods. Run
+`quintetto test ./counter.qnt` to compare the Go implementation against the
+states produced by Quint. Define invariants in Quint. The test generator
+computes the expected states and writes the Go assertions.
+
 Place a single-module specification in the Go package directory. The module
 name maps to a Go struct, state variables map to exported fields and each
 recorded action maps to a method. Capitalize the first letter for Go names.
