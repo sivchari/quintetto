@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"go/format"
 	"io"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -21,14 +22,30 @@ import (
 )
 
 type fixture struct {
-	Sources map[string]string `json:"sources"`
-	Traces  [][]fixtureStep   `json:"traces"`
+	Sources    map[string]string `json:"sources"`
+	Simulation quint.Options     `json:"simulation"`
+	Traces     [][]fixtureStep   `json:"traces"`
 }
 
 type fixtureStep struct {
 	Action string                     `json:"action"`
 	Args   []json.RawMessage          `json:"args"`
 	Want   map[string]json.RawMessage `json:"want"`
+	Result *fixtureResult             `json:"result,omitempty"`
+}
+
+// quintettoResult is a specification-only state variable used to record
+// expected return values. It is never matched to a field on the Go receiver.
+const resultVariable = "quintettoResult"
+
+type fixtureResult struct {
+	Value  json.RawMessage `json:"value,omitempty"`
+	Failed bool            `json:"failed"`
+}
+
+type methodSignature struct {
+	Params  []parameter
+	Returns []string
 }
 
 type parameter struct {
@@ -37,9 +54,11 @@ type parameter struct {
 }
 
 type actionBinding struct {
-	Name   string
-	Method string
-	Params []parameter
+	Name         string
+	Method       string
+	Params       []parameter
+	ReturnsValue bool
+	ReturnsError bool
 }
 
 type fieldBinding struct {
@@ -64,7 +83,7 @@ func outputPaths(entry string) (test, data string) {
 	return stem + "_quintetto_test.go", path.Join("testdata", stem+".quintetto.json")
 }
 
-func check(dir, entry string, source []byte) error {
+func check(dir, entry string) error {
 	test, data := outputPaths(entry)
 	stale := func(reason string) error {
 		return fmt.Errorf("%s; run quintetto generate %q", reason, filepath.Join(dir, entry))
@@ -82,9 +101,22 @@ func check(dir, entry string, source []byte) error {
 	if err := json.Unmarshal(raw, &recorded); err != nil {
 		return stale(fmt.Sprintf("invalid %s: %v", data, err))
 	}
-	if len(recorded.Sources) != 1 || recorded.Sources[entry] != sourceHash(source) {
-		return stale(entry + " changed since " + data + " was generated")
+	if _, ok := recorded.Sources[entry]; !ok {
+		return stale("missing source hash for " + entry)
 	}
+	for _, name := range slices.Sorted(maps.Keys(recorded.Sources)) {
+		if name == "" || filepath.IsAbs(name) || filepath.ToSlash(filepath.Clean(name)) != name || !strings.HasSuffix(name, ".qnt") {
+			return stale("invalid source path " + name)
+		}
+		source, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(name)))
+		if err != nil {
+			return stale(fmt.Sprintf("cannot read source %s: %v", name, err))
+		}
+		if recorded.Sources[name] != sourceHash(source) {
+			return stale(name + " changed since " + data + " was generated")
+		}
+	}
+
 	if err := requireGenerated(filepath.Join(dir, test), false); err != nil {
 		return stale(err.Error())
 	}
@@ -107,43 +139,83 @@ func requireGenerated(filename string, allowMissing bool) error {
 	return nil
 }
 
-func planReplay(pkg, receiver, filename string, module quint.Module, methods map[string][]parameter) (replayPlan, error) {
+func planReplay(pkg, receiver, filename string, modules []quint.Module, methods map[string]methodSignature, traces []quint.Trace) (replayPlan, error) {
 	plan := replayPlan{Package: pkg, Receiver: receiver, Fixture: filename}
+	if len(traces) == 0 || len(traces[0].States) == 0 {
+		return plan, errors.New("Quint produced no initial state to replay")
+	}
+	state := traces[0].States[0].Variables
+	_, hasResult := state[resultVariable]
 	fields := make(map[string]string)
+	for _, name := range slices.Sorted(maps.Keys(state)) {
+		if name == resultVariable {
+			continue
+		}
+		field, err := exported(name)
+		if err != nil {
+			return plan, err
+		}
+		if other, ok := fields[field]; ok {
+			return plan, fmt.Errorf("variables %q and %q both match Go field %s", other, name, field)
+		}
+		fields[field] = name
+		plan.Fields = append(plan.Fields, fieldBinding{Name: name, Field: field})
+	}
+
 	actions := make(map[string]string)
-	for _, def := range module.Declarations {
-		switch {
-		case def.Kind == "var":
-			field, err := exported(def.Name)
+	for _, module := range modules {
+		for _, decl := range module.Declarations {
+			if decl.Kind != "def" || decl.Qualifier != "action" {
+				continue
+			}
+			method, err := exported(decl.Name)
+			if err != nil {
+				continue // Only replayed actions and exported Go methods form bindings.
+			}
+			sig, ok := methods[method]
+			if !ok {
+				continue
+			}
+			if other, exists := actions[method]; exists {
+				if other != decl.Name {
+					return plan, fmt.Errorf("actions %q and %q both match Go method %s", other, decl.Name, method)
+				}
+				continue
+			}
+			actions[method] = decl.Name
+			binding, err := bindAction(decl.Name, method, sig, hasResult)
 			if err != nil {
 				return plan, err
 			}
-			if other, ok := fields[field]; ok {
-				return plan, fmt.Errorf("variables %q and %q both match Go field %s", other, def.Name, field)
-			}
-			fields[field] = def.Name
-			plan.Fields = append(plan.Fields, fieldBinding{Name: def.Name, Field: field})
-		case def.Kind == "def" && def.Qualifier == "action":
-			method, err := exported(def.Name)
-			if err != nil {
-				return plan, err
-			}
-			if other, ok := actions[method]; ok {
-				return plan, fmt.Errorf("actions %q and %q both match Go method %s", other, def.Name, method)
-			}
-			actions[method] = def.Name
-			if params, ok := methods[method]; ok {
-				plan.Actions = append(plan.Actions, actionBinding{Name: def.Name, Method: method, Params: params})
-			}
+			plan.Actions = append(plan.Actions, binding)
 		}
 	}
-	slices.SortFunc(plan.Fields, func(a, b fieldBinding) int { return strings.Compare(a.Name, b.Name) })
 	slices.SortFunc(plan.Actions, func(a, b actionBinding) int { return strings.Compare(a.Name, b.Name) })
 	return plan, nil
 }
 
-func makeFixture(entry string, source []byte, plan replayPlan, traces []quint.Trace) (fixture, error) {
-	recorded := fixture{Sources: map[string]string{entry: sourceHash(source)}}
+func bindAction(name, method string, sig methodSignature, hasResult bool) (actionBinding, error) {
+	binding := actionBinding{Name: name, Method: method, Params: sig.Params}
+	if hasResult {
+		switch {
+		case len(sig.Returns) == 0:
+		case len(sig.Returns) == 1:
+			binding.ReturnsError = sig.Returns[0] == "error"
+			binding.ReturnsValue = !binding.ReturnsError
+		case len(sig.Returns) == 2 && sig.Returns[0] != "error" && sig.Returns[1] == "error":
+			binding.ReturnsValue, binding.ReturnsError = true, true
+		default:
+			return binding, fmt.Errorf("action %q: supported Go returns are T, error, or (T, error)", name)
+		}
+	}
+	return binding, nil
+}
+
+func makeFixture(files map[string]string, options quint.Options, plan replayPlan, traces []quint.Trace) (fixture, error) {
+	recorded := fixture{Sources: make(map[string]string, len(files)), Simulation: options}
+	for name, source := range files {
+		recorded.Sources[name] = sourceHash([]byte(source))
+	}
 	actions := make(map[string]actionBinding, len(plan.Actions))
 	for _, action := range plan.Actions {
 		actions[action.Name] = action
@@ -202,32 +274,47 @@ func recordStep(plan replayPlan, actions map[string]actionBinding, state quint.S
 		}
 		step.Want[field.Name] = want
 	}
-	if len(step.Want) != len(state.Variables) {
+	result, hasResult := state.Variables[resultVariable]
+	if action.ReturnsValue || action.ReturnsError || (hasResult && state.Action != "init") {
+		var raw struct {
+			Value  quint.Value
+			Failed *bool
+		}
+		if err := json.Unmarshal(result, &raw); err != nil || raw.Failed == nil {
+			return fixtureStep{}, fmt.Errorf("action %q needs %s with a boolean failed field", state.Action, resultVariable)
+		}
+		switch {
+		case !action.ReturnsValue && !action.ReturnsError:
+			return fixtureStep{}, fmt.Errorf("action %q has an expected result but Go method has no returns", state.Action)
+		case *raw.Failed && !action.ReturnsError:
+			return fixtureStep{}, fmt.Errorf("action %q models failure but Go method returns no error", state.Action)
+		}
+		step.Result = &fixtureResult{Failed: *raw.Failed}
+		if action.ReturnsValue && !*raw.Failed {
+			expected, err := fixtureValue(raw.Value)
+			if err != nil {
+				return fixtureStep{}, fmt.Errorf("action %q result: %w", state.Action, err)
+			}
+			step.Result.Value = expected
+		}
+	}
+	fields := len(state.Variables)
+	if hasResult {
+		fields--
+	}
+	if len(step.Want) != fields {
 		return fixtureStep{}, errors.New("recorded state includes variables without Go field bindings")
 	}
 	return step, nil
 }
 
-func fixtureValue(value quint.Value) (json.RawMessage, error) {
-	if n, err := quint.BigInt(value); err == nil {
-		return json.RawMessage(n.String()), nil
-	}
-	var decoded any
-	if err := json.Unmarshal(value, &decoded); err != nil {
-		return nil, err
-	}
-	switch decoded.(type) {
-	case string, bool:
-		return value, nil
-	default:
-		return nil, fmt.Errorf("unsupported Quint value %s", value)
-	}
-}
-
 //go:embed replay.gotmpl
 var replaySource string
 
-var replayTemplate = template.Must(template.New("replay").Funcs(template.FuncMap{"quote": strconv.Quote}).Parse(replaySource))
+//go:embed replay_values.gotmpl
+var replayValues string
+
+var replayTemplate = template.Must(template.New("replay").Funcs(template.FuncMap{"quote": strconv.Quote}).Parse(replaySource + replayValues))
 
 func emitReplay(plan replayPlan) ([]byte, error) {
 	var out bytes.Buffer

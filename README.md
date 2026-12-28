@@ -12,23 +12,45 @@ go test ./...
 
 Place the specification in a directory without Go sources and run
 `quintetto init ./counter.qnt`. The command creates an editable Go file
-with the state struct and method signatures for scalar state and inputs.
+with the state struct and method signatures for supported state and inputs.
 Run `go mod init` if the directory is outside a Go module, then implement the
 initial state in `Init` and the transitions in the action methods. Define
 invariants in Quint. Run `quintetto generate ./counter.qnt` followed by
 `go test ./...` to compare the implementation with the expected states
 computed by Quint.
 
-Place a single-module specification in the Go package directory. The module
-name maps to a Go struct, state variables map to exported fields and each
+Place the entry specification in the Go package directory. Imports can refer
+to other Quint files relative to the importing file. The entry module name
+maps to a Go struct, state variables map to exported fields and each
 recorded action maps to a method. Capitalize the first letter for Go names.
 The initial state is checked after calling the `Init` method on a zero-value
 receiver. Choose named actions in `step` and give each Quint `nondet` choice
 the name of its corresponding Go parameter.
 
-Supported inputs and state fields are integers, booleans and strings. Tests
-decode values into the corresponding Go types and compare state after every
-recorded action. A failed Quint invariant stops test generation.
+Quint integers, booleans and strings map to the corresponding Go types.
+Records map to Go structs by field name or JSON tag. Lists and tuples map
+to slices or arrays, maps to Go maps, and sets to slices, arrays or
+`map[T]struct{}`. Sets compare without regard to order. A failed Quint invariant
+stops test generation.
+
+To check returns, declare a Quint state variable named `quintettoResult` with
+fields `failed: bool` and `value`. Update it with the expected result in the
+action. In such a model, replayed operations after initialization must return
+a value, an error, or both. The runner treats the variable as test metadata and
+compares value returns and
+the presence of a Go error. When `failed` is true, a Go method returning
+`(T, error)` can return any value alongside the error.
+
+Use flags before the specification path to choose the simulation budget.
+The saved JSON records these settings so a generation can be repeated.
+
+```sh
+quintetto generate --max-samples 64 --max-steps 30 --n-traces 16 --seed 42 ./counter.qnt
+```
+
+The defaults are 16 samples, at most 20 steps, up to 16 retained traces (or
+the sample limit if lower) and seed 42. Use `--main` to select a module in an
+entry file with multiple modules.
 
 `generate` writes a standalone Go test beside the specification and its traces
 to `testdata/counter.quintetto.json`. Commit both artifacts. Changes to traces
@@ -41,8 +63,8 @@ quintetto check ./counter.qnt
 go test ./...
 ```
 
-`check` compares the saved source hash with the current specification and
-requires both artifacts. It reads files without running Quint. Go tests use
+`check` compares the saved hashes of the entry file and its transitive imports
+with the current sources and requires both artifacts. It reads files without running Quint. Go tests use
 the committed JSON, including while a specification is being edited.
 
 The one-shot `quintetto test` command remains available. It runs freshly

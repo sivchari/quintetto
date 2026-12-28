@@ -2,6 +2,13 @@
   "sources": {
     "counter.qnt": "sha256:70954aa778146d966653ec4c0f55c8f67a2adb349d46c4417e8c69564c254a6b"
   },
+  "simulation": {
+    "main": "counter",
+    "maxSteps": 20,
+    "maxSamples": 16,
+    "nTraces": 16,
+    "seed": "42"
+  },
   "traces": [
     [
       {

@@ -15,7 +15,7 @@ import (
 	"github.com/sivchari/go-quint"
 )
 
-func writeScaffold(dir string, spec *quint.Spec) error {
+func writeScaffold(dir string, spec *quint.Spec, module quint.Module) error {
 	files, err := os.ReadDir(dir)
 	if err != nil {
 		return err
@@ -28,7 +28,6 @@ func writeScaffold(dir string, spec *quint.Spec) error {
 	if err := spec.TypeCheck(); err != nil {
 		return err
 	}
-	module := spec.Modules[0]
 	data, err := scaffold(module)
 	if err != nil {
 		return err
@@ -58,6 +57,9 @@ func scaffold(module quint.Module) ([]byte, error) {
 	names := make(map[string]string)
 	var hasInit, hasStep bool
 	for _, decl := range module.Declarations {
+		if decl.Kind == "var" && decl.Name == resultVariable {
+			continue
+		}
 		if decl.Kind != "var" && (decl.Kind != "def" || decl.Qualifier != "action") {
 			continue
 		}
@@ -128,19 +130,80 @@ func scaffold(module quint.Module) ([]byte, error) {
 		pkg, receiver, fields.String(), methods.String()))
 }
 
+type quintType struct {
+	Kind   string
+	Elem   *quintType
+	Arg    *quintType
+	Res    *quintType
+	Fields struct {
+		Fields []struct {
+			FieldName string
+			FieldType *quintType
+		}
+		Other struct{ Kind string }
+	}
+}
+
 func scaffoldType(annotation json.RawMessage) (string, error) {
-	var typ struct{ Kind string }
-	if len(annotation) != 0 {
+	var typ *quintType
+	if len(annotation) > 0 {
 		if err := json.Unmarshal(annotation, &typ); err != nil {
 			return "", err
 		}
+	}
+	return goType(typ)
+}
+
+func goType(typ *quintType) (string, error) {
+	if typ == nil {
+		return "", fmt.Errorf("missing Quint type annotation")
 	}
 	switch typ.Kind {
 	case "int", "bool":
 		return typ.Kind, nil
 	case "str":
 		return "string", nil
+	case "list", "set":
+		elem, err := goType(typ.Elem)
+		return "[]" + elem, err
+	case "fun":
+		key, err := goType(typ.Arg)
+		if err != nil {
+			return "", err
+		}
+		value, err := goType(typ.Res)
+		if err != nil {
+			return "", err
+		}
+		switch key {
+		case "int", "bool", "string":
+			return "map[" + key + "]" + value, nil
+		default:
+			return "", fmt.Errorf("unsupported scaffold map key %s", key)
+		}
+	case "rec":
+		if typ.Fields.Other.Kind != "empty" {
+			return "", fmt.Errorf("cannot scaffold a record with an open row")
+		}
+		var fields []string
+		seen := make(map[string]bool)
+		for _, field := range typ.Fields.Fields {
+			name, err := exported(field.FieldName)
+			if err != nil {
+				return "", err
+			}
+			if seen[name] {
+				return "", fmt.Errorf("ambiguous Go record field %s", name)
+			}
+			seen[name] = true
+			value, err := goType(field.FieldType)
+			if err != nil {
+				return "", err
+			}
+			fields = append(fields, name+" "+value)
+		}
+		return "struct { " + strings.Join(fields, "; ") + " }", nil
 	default:
-		return "", fmt.Errorf("expected int, bool or str, got %q", typ.Kind)
+		return "", fmt.Errorf("unsupported scaffold type %q", typ.Kind)
 	}
 }
