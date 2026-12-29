@@ -3,30 +3,29 @@
 package counter
 
 import (
-	"encoding/json"
+	_ "embed"
+	"encoding/json/jsontext"
+	"encoding/json/v2"
 	"fmt"
-	"os"
-	"reflect"
 	"strconv"
-	"strings"
 	"testing"
 )
 
+//go:embed "testdata/counter.quintetto.json"
+var quintettoCasesCounter []byte
+
 func TestQuintettoCounter(t *testing.T) {
-	data, err := os.ReadFile("testdata/counter.quintetto.json")
-	if err != nil {
-		t.Fatal(err)
-	}
+	data := quintettoCasesCounter
 	var cases struct {
 		Traces [][]struct {
-			Action string
-			Args   []json.RawMessage
-			Want   map[string]json.RawMessage
+			Action string                    `json:"action"`
+			Args   []jsontext.Value          `json:"args"`
+			Want   map[string]jsontext.Value `json:"want"`
 			Result *struct {
-				Value  json.RawMessage
-				Failed bool
-			}
-		}
+				Value  jsontext.Value `json:"value"`
+				Failed bool           `json:"failed"`
+			} `json:"result"`
+		} `json:"traces"`
 	}
 	if err := json.Unmarshal(data, &cases); err != nil {
 		t.Fatal(err)
@@ -47,7 +46,7 @@ func TestQuintettoCounter(t *testing.T) {
 						t.Fatalf("step %d (%s): got %d arguments, want 1", index, step.Action, len(step.Args))
 					}
 					var arg0 int
-					if err := quintettoValueCounter(step.Args[0], reflect.ValueOf(&arg0).Elem(), false); err != nil {
+					if err := quintettoDecodeCounter(step.Args[0], &arg0); err != nil {
 						t.Fatalf("step %d (%s), argument %d: %v", index, step.Action, 0, err)
 					}
 					model.Inc(arg0)
@@ -59,7 +58,7 @@ func TestQuintettoCounter(t *testing.T) {
 				default:
 					t.Fatalf("step %d: unknown Quint action %q", index, step.Action)
 				}
-				if err := quintettoValueCounter(step.Want["n"], reflect.ValueOf(&model.N).Elem(), true); err != nil {
+				if err := quintettoCompareCounter(step.Want["n"], model.N); err != nil {
 					t.Fatalf("step %d (%s), %s: %v", index, step.Action, "n", err)
 				}
 			}
@@ -67,177 +66,20 @@ func TestQuintettoCounter(t *testing.T) {
 	}
 }
 
-func quintettoValueCounter(raw json.RawMessage, target reflect.Value, compare bool) error {
-	if len(raw) == 0 || string(raw) == "null" {
+func quintettoDecodeCounter(raw jsontext.Value, target any) error {
+	if len(raw) == 0 || raw.Kind() == 'n' {
 		return fmt.Errorf("missing Quint value")
 	}
-	if target.Kind() == reflect.Pointer {
-		if target.IsNil() {
-			if compare {
-				return fmt.Errorf("got nil, want %s", raw)
-			}
-			target.Set(reflect.New(target.Type().Elem()))
-		}
-		return quintettoValueCounter(raw, target.Elem(), compare)
-	}
-	switch raw[0] {
-	case '[':
-		var items []json.RawMessage
-		if err := json.Unmarshal(raw, &items); err != nil {
-			return err
-		}
-		return quintettoListCounter(items, target, compare)
-	case '{':
-		var fields map[string]json.RawMessage
-		if err := json.Unmarshal(raw, &fields); err != nil {
-			return err
-		}
-		if set, ok := fields["#set"]; ok && len(fields) == 1 {
-			var items []json.RawMessage
-			if err := json.Unmarshal(set, &items); err != nil {
-				return err
-			}
-			return quintettoSetCounter(items, target, compare)
-		}
-		if pairs, ok := fields["#map"]; ok && len(fields) == 1 {
-			var entries [][]json.RawMessage
-			if err := json.Unmarshal(pairs, &entries); err != nil {
-				return err
-			}
-			return quintettoMapCounter(entries, target, compare)
-		}
-		return quintettoRecordCounter(fields, target, compare)
-	default:
-		want := reflect.New(target.Type()).Elem()
-		if err := json.Unmarshal(raw, want.Addr().Interface()); err != nil {
-			return err
-		}
-		if !compare {
-			target.Set(want)
-		} else if !reflect.DeepEqual(target.Interface(), want.Interface()) {
-			return fmt.Errorf("got %v, want %v", target.Interface(), want.Interface())
-		}
-		return nil
-	}
+	return json.Unmarshal(raw, target)
 }
 
-func quintettoListCounter(items []json.RawMessage, dst reflect.Value, compare bool) error {
-	if dst.Kind() != reflect.Array && dst.Kind() != reflect.Slice {
-		return fmt.Errorf("cannot map Quint sequence to %s", dst.Type())
+func quintettoCompareCounter[T comparable](raw jsontext.Value, actual T) error {
+	var expected T
+	if err := quintettoDecodeCounter(raw, &expected); err != nil {
+		return err
 	}
-	if !compare && dst.Kind() == reflect.Slice {
-		dst.Set(reflect.MakeSlice(dst.Type(), len(items), len(items)))
-	}
-	if dst.Len() != len(items) {
-		return fmt.Errorf("got %d elements, want %d", dst.Len(), len(items))
-	}
-	for i, item := range items {
-		if err := quintettoValueCounter(item, dst.Index(i), compare); err != nil {
-			return fmt.Errorf("element %d: %w", i, err)
-		}
-	}
-	return nil
-}
-
-func quintettoSetCounter(items []json.RawMessage, dst reflect.Value, compare bool) error {
-	if dst.Kind() == reflect.Map && dst.Type().Elem() == reflect.TypeFor[struct{}]() {
-		entries := make([][]json.RawMessage, 0, len(items))
-		for _, item := range items {
-			entries = append(entries, []json.RawMessage{item, json.RawMessage("{}")})
-		}
-		return quintettoMapCounter(entries, dst, compare)
-	}
-	if !compare {
-		return quintettoListCounter(items, dst, false)
-	}
-	if dst.Kind() != reflect.Slice && dst.Kind() != reflect.Array {
-		return fmt.Errorf("cannot map Quint set to %s", dst.Type())
-	}
-	if dst.Len() != len(items) {
-		return fmt.Errorf("got %d set elements, want %d", dst.Len(), len(items))
-	}
-	used := make([]bool, dst.Len())
-	for _, item := range items {
-		found := false
-		for i := range dst.Len() {
-			if !used[i] && quintettoValueCounter(item, dst.Index(i), true) == nil {
-				used[i], found = true, true
-				break
-			}
-		}
-		if !found {
-			return fmt.Errorf("missing set element %s", item)
-		}
-	}
-	return nil
-}
-
-func quintettoMapCounter(entries [][]json.RawMessage, dst reflect.Value, compare bool) error {
-	if dst.Kind() != reflect.Map {
-		return fmt.Errorf("cannot map Quint map to %s", dst.Type())
-	}
-	if compare && dst.Len() != len(entries) {
-		return fmt.Errorf("got %d map entries, want %d", dst.Len(), len(entries))
-	}
-	if !compare {
-		dst.Set(reflect.MakeMapWithSize(dst.Type(), len(entries)))
-	}
-	for _, entry := range entries {
-		if len(entry) != 2 {
-			return fmt.Errorf("invalid Quint map entry")
-		}
-		key := reflect.New(dst.Type().Key()).Elem()
-		if err := quintettoValueCounter(entry[0], key, false); err != nil {
-			return fmt.Errorf("map key: %w", err)
-		}
-		if !key.Comparable() {
-			return fmt.Errorf("map key %s is not comparable", entry[0])
-		}
-		item := reflect.New(dst.Type().Elem()).Elem()
-		if compare {
-			item = dst.MapIndex(key)
-			if !item.IsValid() {
-				return fmt.Errorf("missing map key %s", entry[0])
-			}
-		}
-		if err := quintettoValueCounter(entry[1], item, compare); err != nil {
-			return fmt.Errorf("map entry %s: %w", entry[0], err)
-		}
-		if !compare {
-			dst.SetMapIndex(key, item)
-		}
-	}
-	return nil
-}
-
-func quintettoRecordCounter(fields map[string]json.RawMessage, dst reflect.Value, compare bool) error {
-	if dst.Kind() != reflect.Struct {
-		return fmt.Errorf("cannot map Quint record to %s", dst.Type())
-	}
-	for name, value := range fields {
-		var match reflect.Value
-		for _, field := range reflect.VisibleFields(dst.Type()) {
-			tag := strings.SplitN(field.Tag.Get("json"), ",", 2)[0]
-			if !field.IsExported() || tag == "-" {
-				continue
-			}
-			if (tag != "" && tag == name) || (tag == "" && strings.EqualFold(field.Name, name)) {
-				if match.IsValid() {
-					return fmt.Errorf("ambiguous Go field for record key %s", name)
-				}
-				var err error
-				match, err = dst.FieldByIndexErr(field.Index)
-				if err != nil {
-					return err
-				}
-			}
-		}
-		if !match.IsValid() {
-			return fmt.Errorf("missing Go field for record key %s", name)
-		}
-		if err := quintettoValueCounter(value, match, compare); err != nil {
-			return fmt.Errorf("record field %s: %w", name, err)
-		}
+	if actual != expected {
+		return fmt.Errorf("got %v, want %v", actual, expected)
 	}
 	return nil
 }

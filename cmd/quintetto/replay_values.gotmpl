@@ -1,6 +1,6 @@
 
-func quintettoValue{{.Receiver}}(raw json.RawMessage, target reflect.Value, compare bool) error {
-	if len(raw) == 0 || string(raw) == "null" {
+func quintettoValue{{.Receiver}}(raw jsontext.Value, target reflect.Value, compare bool) error {
+	if len(raw) == 0 || raw.Kind() == 'n' {
 		return fmt.Errorf("missing Quint value")
 	}
 	if target.Kind() == reflect.Pointer {
@@ -12,32 +12,36 @@ func quintettoValue{{.Receiver}}(raw json.RawMessage, target reflect.Value, comp
 		}
 		return quintettoValue{{.Receiver}}(raw, target.Elem(), compare)
 	}
-	switch raw[0] {
+	switch raw.Kind() {
 	case '[':
-		var items []json.RawMessage
+		var items []jsontext.Value
 		if err := json.Unmarshal(raw, &items); err != nil {
 			return err
 		}
 		return quintettoList{{.Receiver}}(items, target, compare)
 	case '{':
-		var fields map[string]json.RawMessage
+		var fields map[string]jsontext.Value
 		if err := json.Unmarshal(raw, &fields); err != nil {
 			return err
 		}
+		{{- if .Sets}}
 		if set, ok := fields["#set"]; ok && len(fields) == 1 {
-			var items []json.RawMessage
+			var items []jsontext.Value
 			if err := json.Unmarshal(set, &items); err != nil {
 				return err
 			}
 			return quintettoSet{{.Receiver}}(items, target, compare)
 		}
+		{{- end}}
+		{{- if .Maps}}
 		if pairs, ok := fields["#map"]; ok && len(fields) == 1 {
-			var entries [][]json.RawMessage
+			var entries [][]jsontext.Value
 			if err := json.Unmarshal(pairs, &entries); err != nil {
 				return err
 			}
 			return quintettoMap{{.Receiver}}(entries, target, compare)
 		}
+		{{- end}}
 		return quintettoRecord{{.Receiver}}(fields, target, compare)
 	default:
 		want := reflect.New(target.Type()).Elem()
@@ -53,7 +57,7 @@ func quintettoValue{{.Receiver}}(raw json.RawMessage, target reflect.Value, comp
 	}
 }
 
-func quintettoList{{.Receiver}}(items []json.RawMessage, dst reflect.Value, compare bool) error {
+func quintettoList{{.Receiver}}(items []jsontext.Value, dst reflect.Value, compare bool) error {
 	if dst.Kind() != reflect.Array && dst.Kind() != reflect.Slice {
 		return fmt.Errorf("cannot map Quint sequence to %s", dst.Type())
 	}
@@ -71,11 +75,12 @@ func quintettoList{{.Receiver}}(items []json.RawMessage, dst reflect.Value, comp
 	return nil
 }
 
-func quintettoSet{{.Receiver}}(items []json.RawMessage, dst reflect.Value, compare bool) error {
+{{if .Sets}}
+func quintettoSet{{.Receiver}}(items []jsontext.Value, dst reflect.Value, compare bool) error {
 	if dst.Kind() == reflect.Map && dst.Type().Elem() == reflect.TypeFor[struct{}]() {
-		entries := make([][]json.RawMessage, 0, len(items))
+		entries := make([][]jsontext.Value, 0, len(items))
 		for _, item := range items {
-			entries = append(entries, []json.RawMessage{item, json.RawMessage("{}")})
+			entries = append(entries, []jsontext.Value{item, jsontext.Value("{}")})
 		}
 		return quintettoMap{{.Receiver}}(entries, dst, compare)
 	}
@@ -103,8 +108,10 @@ func quintettoSet{{.Receiver}}(items []json.RawMessage, dst reflect.Value, compa
 	}
 	return nil
 }
+{{end}}
 
-func quintettoMap{{.Receiver}}(entries [][]json.RawMessage, dst reflect.Value, compare bool) error {
+{{if .Maps}}
+func quintettoMap{{.Receiver}}(entries [][]jsontext.Value, dst reflect.Value, compare bool) error {
 	if dst.Kind() != reflect.Map {
 		return fmt.Errorf("cannot map Quint map to %s", dst.Type())
 	}
@@ -141,8 +148,9 @@ func quintettoMap{{.Receiver}}(entries [][]json.RawMessage, dst reflect.Value, c
 	}
 	return nil
 }
+{{end}}
 
-func quintettoRecord{{.Receiver}}(fields map[string]json.RawMessage, dst reflect.Value, compare bool) error {
+func quintettoRecord{{.Receiver}}(fields map[string]jsontext.Value, dst reflect.Value, compare bool) error {
 	if dst.Kind() != reflect.Struct {
 		return fmt.Errorf("cannot map Quint record to %s", dst.Type())
 	}

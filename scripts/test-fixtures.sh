@@ -16,6 +16,11 @@ cp testdata/counter.quintetto.json "$stage/cases.json"
 "$stage/quintetto" generate counter.qnt
 cmp "$stage/runner.go" counter_quintetto_test.go
 cmp "$stage/cases.json" testdata/counter.quintetto.json
+grep -F '//go:embed "testdata/counter.quintetto.json"' counter_quintetto_test.go
+if grep -Eq 'quintetto(List|Set|Map|Record)Counter' counter_quintetto_test.go; then
+    echo 'scalar-only replay includes a compound value decoder' >&2
+    exit 1
+fi
 
 # A changed specification makes the cases stale, but Go still replays them.
 sed "s/n + amount/n + amount + 1/" counter.qnt > "$stage/edited.qnt"
@@ -43,11 +48,13 @@ fi
 grep -m 1 -F '(inc), n: got' "$stage/test.log"
 
 # One-shot tests still use freshly generated, temporary cases.
+mv testdata/counter.quintetto.json "$stage/updated.json"
 if "$stage/quintetto" test counter.qnt > "$stage/oneshot.log" 2>&1; then
     echo 'one-shot testing unexpectedly accepted the old implementation' >&2
     exit 1
 fi
 grep -m 1 -F '(inc), n: got' "$stage/oneshot.log"
+mv "$stage/updated.json" testdata/counter.quintetto.json
 
 mv counter_quintetto_test.go "$stage/removed.go"
 if "$stage/quintetto" check counter.qnt > "$stage/missing.log" 2>&1; then

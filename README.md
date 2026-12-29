@@ -53,7 +53,8 @@ the sample limit if lower) and seed 42. Use `--main` to select a module in an
 entry file with multiple modules.
 
 `generate` writes a standalone Go test beside the specification and its traces
-to `testdata/counter.quintetto.json`. Commit both artifacts. Changes to traces
+to `testdata/counter.quintetto.json`. The test embeds the JSON when Go compiles
+it. Commit both artifacts. Changes to traces
 and expected values produce JSON diffs while the Go bindings stay the same.
 
 Run these commands in CI to check freshness and execute the saved cases.
