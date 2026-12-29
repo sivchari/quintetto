@@ -5,6 +5,8 @@ import (
 	"crypto/sha256"
 	_ "embed"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"go/format"
@@ -39,8 +41,17 @@ type fixtureStep struct {
 const resultVariable = "quintettoResult"
 
 type fixtureResult struct {
-	Value  json.RawMessage `json:"value,omitempty"`
+	Value  json.RawMessage `json:"value,omitzero"`
 	Failed bool            `json:"failed"`
+}
+
+func marshalFixture(recorded fixture) ([]byte, error) {
+	// Keep the committed fixture stable when regenerating with the same inputs.
+	data, err := jsonv2.Marshal(recorded, jsonv2.Deterministic(true), jsontext.WithIndent("  "))
+	if err != nil {
+		return nil, err
+	}
+	return append(data, '\n'), nil
 }
 
 type methodSignature struct {
