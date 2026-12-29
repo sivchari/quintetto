@@ -99,11 +99,10 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	jsonData, err := json.MarshalIndent(recorded, "", "  ")
+	jsonData, err := marshalFixture(recorded)
 	if err != nil {
 		return err
 	}
-	jsonData = append(jsonData, '\n')
 
 	if command == "test" {
 		// Keep the existing one-shot test command independent of saved fixtures.
