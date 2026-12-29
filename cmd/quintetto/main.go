@@ -74,7 +74,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	methods, err := signatures(dir, pkg.GoFiles, name)
+	bindings, err := inspectReceiver(dir, pkg.GoFiles, name)
 	if err != nil {
 		return err
 	}
@@ -91,7 +91,7 @@ func run(args []string) error {
 	if err := requireGenerated(filename, true); err != nil {
 		return err
 	}
-	plan, err := planReplay(pkg.Name, name, data, spec.Modules, methods, result.Traces)
+	plan, err := planReplay(pkg.Name, name, data, spec.Modules, bindings, result.Traces)
 	if err != nil {
 		return err
 	}
@@ -103,29 +103,12 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
+	// The compound decoder only needs the ITF collection forms in these cases.
+	plan.Sets = bytes.Contains(jsonData, []byte(`"#set":`))
+	plan.Maps = plan.Sets || bytes.Contains(jsonData, []byte(`"#map":`))
 
-	if command == "test" {
-		// Keep the existing one-shot test command independent of saved fixtures.
-		temp, err := os.MkdirTemp("", "quintetto-cases-")
-		if err != nil {
-			return err
-		}
-		defer os.RemoveAll(temp)
-		plan.Fixture = filepath.Join(temp, "cases.json")
-		if err := os.WriteFile(plan.Fixture, jsonData, 0o600); err != nil {
-			return err
-		}
-		runner, err := emitReplay(plan)
-		if err != nil {
-			return err
-		}
-		return runTest(dir, filename, runner, "TestQuintetto"+name)
-	}
-	runner, err := emitReplay(plan)
-	if err != nil {
-		return err
-	}
-	if err := runTest(dir, filename, runner, ""); err != nil {
+	runner, err := runReplay(dir, filename, plan, jsonData, command == "test")
+	if err != nil || command == "test" {
 		return err
 	}
 	return saveReplay(filename, filepath.Join(dir, data), runner, jsonData)
@@ -144,15 +127,52 @@ func exported(name string) (string, error) {
 	return result, nil
 }
 
-func signatures(dir string, files []string, receiver string) (map[string]methodSignature, error) {
-	methods := make(map[string]methodSignature)
+type receiverBindings struct {
+	methods  map[string]methodSignature
+	fields   map[string]string
+	declared map[string]bool
+}
+
+func (b receiverBindings) scalar(typ string) bool {
+	if b.declared[typ] {
+		return false
+	}
+	switch typ {
+	case "bool", "string", "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr", "byte", "rune", "float32", "float64":
+		return true
+	default:
+		return false
+	}
+}
+
+func inspectReceiver(dir string, files []string, receiver string) (receiverBindings, error) {
+	bindings := receiverBindings{
+		methods:  make(map[string]methodSignature),
+		fields:   make(map[string]string),
+		declared: make(map[string]bool),
+	}
 	fset := token.NewFileSet()
 	for _, file := range files {
 		tree, err := parser.ParseFile(fset, filepath.Join(dir, file), nil, 0)
 		if err != nil {
-			return nil, err
+			return bindings, err
 		}
 		for _, decl := range tree.Decls {
+			if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.TYPE {
+				for _, spec := range gen.Specs {
+					typ := spec.(*ast.TypeSpec)
+					bindings.declared[typ.Name.Name] = true
+					if record, ok := typ.Type.(*ast.StructType); ok && typ.Name.Name == receiver {
+						for _, field := range record.Fields.List {
+							if id, ok := field.Type.(*ast.Ident); ok {
+								for _, name := range field.Names {
+									bindings.fields[name.Name] = id.Name
+								}
+							}
+						}
+					}
+				}
+			}
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || fn.Recv == nil {
 				continue
@@ -165,14 +185,14 @@ func signatures(dir string, files []string, receiver string) (map[string]methodS
 			if !ok || id.Name != receiver || !fn.Name.IsExported() {
 				continue
 			}
-			if _, found := methods[fn.Name.Name]; found {
-				return nil, fmt.Errorf("ambiguous Go method %s.%s", receiver, fn.Name.Name)
+			if _, found := bindings.methods[fn.Name.Name]; found {
+				return bindings, fmt.Errorf("ambiguous Go method %s.%s", receiver, fn.Name.Name)
 			}
 			var params []parameter
 			for _, param := range fn.Type.Params.List {
 				var typ bytes.Buffer
 				if err := format.Node(&typ, fset, param.Type); err != nil {
-					return nil, err
+					return bindings, err
 				}
 				if len(param.Names) == 0 {
 					params = append(params, parameter{Type: typ.String()})
@@ -186,38 +206,55 @@ func signatures(dir string, files []string, receiver string) (map[string]methodS
 				for _, field := range fn.Type.Results.List {
 					var typ bytes.Buffer
 					if err := format.Node(&typ, fset, field.Type); err != nil {
-						return nil, err
+						return bindings, err
 					}
 					for range max(1, len(field.Names)) {
 						sig.Returns = append(sig.Returns, typ.String())
 					}
 				}
 			}
-			methods[fn.Name.Name] = sig
+			bindings.methods[fn.Name.Name] = sig
 		}
 	}
-	return methods, nil
+	return bindings, nil
 }
 
-func runTest(dir, path string, source []byte, test string) error {
+func runReplay(dir, path string, plan replayPlan, cases []byte, oneShot bool) ([]byte, error) {
 	tmp, err := os.MkdirTemp("", "quintetto-")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer os.RemoveAll(tmp)
-	replacement := filepath.Join(tmp, "generated_test.go")
-	if err := os.WriteFile(replacement, source, 0o600); err != nil {
-		return err
+	fixture := filepath.Join(tmp, "cases.json")
+	if err := os.WriteFile(fixture, cases, 0o600); err != nil {
+		return nil, err
 	}
-	overlay, err := json.Marshal(map[string]map[string]string{"Replace": {path: replacement}})
+	replacement := filepath.Join(tmp, "generated_test.go")
+	replace := map[string]string{path: replacement}
+	var test string
+	if oneShot {
+		plan.Temporary = true
+		plan.Fixture = fixture
+		test = "TestQuintetto" + plan.Receiver
+	} else {
+		replace[filepath.Join(dir, plan.Fixture)] = fixture
+	}
+	source, err := emitReplay(plan)
 	if err != nil {
-		return err
+		return nil, err
+	}
+	if err := os.WriteFile(replacement, source, 0o600); err != nil {
+		return nil, err
+	}
+	overlay, err := json.Marshal(map[string]map[string]string{"Replace": replace})
+	if err != nil {
+		return nil, err
 	}
 	manifest := filepath.Join(tmp, "overlay.json")
 	if err := os.WriteFile(manifest, overlay, 0o600); err != nil {
-		return err
+		return nil, err
 	}
 	cmd := exec.Command("go", "test", "-overlay", manifest, "-run", "^"+test+"$", "-count=1", ".")
 	cmd.Dir, cmd.Stdout, cmd.Stderr = dir, os.Stdout, os.Stderr
-	return cmd.Run()
+	return source, cmd.Run()
 }

@@ -60,8 +60,9 @@ type methodSignature struct {
 }
 
 type parameter struct {
-	Name string
-	Type string
+	Name   string
+	Type   string
+	Scalar bool
 }
 
 type actionBinding struct {
@@ -70,19 +71,25 @@ type actionBinding struct {
 	Params       []parameter
 	ReturnsValue bool
 	ReturnsError bool
+	ScalarResult bool
 }
 
 type fieldBinding struct {
-	Name  string
-	Field string
+	Name   string
+	Field  string
+	Scalar bool
 }
 
 type replayPlan struct {
-	Package  string
-	Receiver string
-	Fixture  string
-	Actions  []actionBinding
-	Fields   []fieldBinding
+	Package   string
+	Receiver  string
+	Fixture   string
+	Temporary bool
+	Compound  bool
+	Sets      bool
+	Maps      bool
+	Actions   []actionBinding
+	Fields    []fieldBinding
 }
 
 func sourceHash(source []byte) string {
@@ -150,7 +157,7 @@ func requireGenerated(filename string, allowMissing bool) error {
 	return nil
 }
 
-func planReplay(pkg, receiver, filename string, modules []quint.Module, methods map[string]methodSignature, traces []quint.Trace) (replayPlan, error) {
+func planReplay(pkg, receiver, filename string, modules []quint.Module, bindings receiverBindings, traces []quint.Trace) (replayPlan, error) {
 	plan := replayPlan{Package: pkg, Receiver: receiver, Fixture: filename}
 	if len(traces) == 0 || len(traces[0].States) == 0 {
 		return plan, errors.New("Quint produced no initial state to replay")
@@ -170,7 +177,9 @@ func planReplay(pkg, receiver, filename string, modules []quint.Module, methods 
 			return plan, fmt.Errorf("variables %q and %q both match Go field %s", other, name, field)
 		}
 		fields[field] = name
-		plan.Fields = append(plan.Fields, fieldBinding{Name: name, Field: field})
+		scalar := bindings.scalar(bindings.fields[field])
+		plan.Compound = plan.Compound || !scalar
+		plan.Fields = append(plan.Fields, fieldBinding{Name: name, Field: field, Scalar: scalar})
 	}
 
 	actions := make(map[string]string)
@@ -183,7 +192,7 @@ func planReplay(pkg, receiver, filename string, modules []quint.Module, methods 
 			if err != nil {
 				continue // Only replayed actions and exported Go methods form bindings.
 			}
-			sig, ok := methods[method]
+			sig, ok := bindings.methods[method]
 			if !ok {
 				continue
 			}
@@ -197,6 +206,15 @@ func planReplay(pkg, receiver, filename string, modules []quint.Module, methods 
 			binding, err := bindAction(decl.Name, method, sig, hasResult)
 			if err != nil {
 				return plan, err
+			}
+			for index := range binding.Params {
+				param := &binding.Params[index]
+				param.Scalar = bindings.scalar(param.Type)
+				plan.Compound = plan.Compound || !param.Scalar
+			}
+			if binding.ReturnsValue {
+				binding.ScalarResult = bindings.scalar(sig.Returns[0])
+				plan.Compound = plan.Compound || !binding.ScalarResult
 			}
 			plan.Actions = append(plan.Actions, binding)
 		}
@@ -325,7 +343,7 @@ var replaySource string
 //go:embed replay_values.gotmpl
 var replayValues string
 
-var replayTemplate = template.Must(template.New("replay").Funcs(template.FuncMap{"quote": strconv.Quote}).Parse(replaySource + replayValues))
+var replayTemplate = template.Must(template.New("replay").Funcs(template.FuncMap{"quote": strconv.Quote}).Parse(replaySource + "{{if .Compound}}" + replayValues + "{{end}}"))
 
 func emitReplay(plan replayPlan) ([]byte, error) {
 	var out bytes.Buffer

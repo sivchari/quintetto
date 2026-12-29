@@ -3,30 +3,46 @@
 package {{.Package}}
 
 import (
-	"encoding/json"
- "fmt"
+	{{- if not .Temporary}}
+	_ "embed"
+	{{- end}}
+	"encoding/json/jsontext"
+	"encoding/json/v2"
+	"fmt"
+	{{- if .Temporary}}
 	"os"
- "reflect"
+	{{- end}}
+	{{- if .Compound}}
+	"reflect"
+	"strings"
+	{{- end}}
 	"strconv"
- "strings"
 	"testing"
 )
 
+{{if not .Temporary -}}
+//go:embed {{quote .Fixture}}
+var quintettoCases{{.Receiver}} []byte
+{{end}}
 func TestQuintetto{{.Receiver}}(t *testing.T) {
+	{{- if .Temporary}}
 	data, err := os.ReadFile({{quote .Fixture}})
 	if err != nil {
 		t.Fatal(err)
 	}
+	{{- else}}
+	data := quintettoCases{{.Receiver}}
+	{{- end}}
 	var cases struct {
 		Traces [][]struct {
-			Action string
-			Args []json.RawMessage
-			Want map[string]json.RawMessage
+			Action string `json:"action"`
+			Args []jsontext.Value `json:"args"`
+			Want map[string]jsontext.Value `json:"want"`
 			Result *struct {
-				Value json.RawMessage
-				Failed bool
-			}
-		}
+				Value jsontext.Value `json:"value"`
+				Failed bool `json:"failed"`
+			} `json:"result"`
+		} `json:"traces"`
 	}
 	if err := json.Unmarshal(data, &cases); err != nil {
 		t.Fatal(err)
@@ -49,7 +65,11 @@ func TestQuintetto{{.Receiver}}(t *testing.T) {
 					}
 					{{- range $i, $param := .Params}}
 					var arg{{$i}} {{$param.Type}}
+					{{- if $param.Scalar}}
+					if err := quintettoDecode{{$.Receiver}}(step.Args[{{$i}}], &arg{{$i}}); err != nil {
+					{{- else}}
 					if err := quintettoValue{{$.Receiver}}(step.Args[{{$i}}], reflect.ValueOf(&arg{{$i}}).Elem(), false); err != nil {
+					{{- end}}
 						t.Fatalf("step %d (%s), argument %d: %v", index, step.Action, {{$i}}, err)
 					}
 					{{- end}}
@@ -66,7 +86,11 @@ func TestQuintetto{{.Receiver}}(t *testing.T) {
 					{{- end}}
 					{{- if .ReturnsValue}}
 					if !step.Result.Failed {
+						{{- if .ScalarResult}}
+						if err := quintettoCompare{{$.Receiver}}(step.Result.Value, value); err != nil {
+						{{- else}}
 						if err := quintettoValue{{$.Receiver}}(step.Result.Value, reflect.ValueOf(&value).Elem(), true); err != nil {
+						{{- end}}
 							t.Fatalf("step %d (%s), return value: %v", index, step.Action, err)
 						}
 					}
@@ -76,11 +100,33 @@ func TestQuintetto{{.Receiver}}(t *testing.T) {
 					t.Fatalf("step %d: unknown Quint action %q", index, step.Action)
 				}
 				{{- range .Fields}}
+				{{- if .Scalar}}
+				if err := quintettoCompare{{$.Receiver}}(step.Want[{{quote .Name}}], model.{{.Field}}); err != nil {
+				{{- else}}
 				if err := quintettoValue{{$.Receiver}}(step.Want[{{quote .Name}}], reflect.ValueOf(&model.{{.Field}}).Elem(), true); err != nil {
+				{{- end}}
 					t.Fatalf("step %d (%s), %s: %v", index, step.Action, {{quote .Name}}, err)
 				}
 				{{- end}}
 			}
 		})
 	}
+}
+
+func quintettoDecode{{.Receiver}}(raw jsontext.Value, target any) error {
+	if len(raw) == 0 || raw.Kind() == 'n' {
+		return fmt.Errorf("missing Quint value")
+	}
+	return json.Unmarshal(raw, target)
+}
+
+func quintettoCompare{{.Receiver}}[T comparable](raw jsontext.Value, actual T) error {
+	var expected T
+	if err := quintettoDecode{{.Receiver}}(raw, &expected); err != nil {
+		return err
+	}
+	if actual != expected {
+		return fmt.Errorf("got %v, want %v", actual, expected)
+	}
+	return nil
 }
