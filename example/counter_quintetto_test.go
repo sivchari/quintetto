@@ -6,7 +6,6 @@ import (
 	_ "embed"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
-	"fmt"
 	"strconv"
 	"testing"
 )
@@ -18,9 +17,11 @@ func TestQuintettoCounter(t *testing.T) {
 	data := quintettoCasesCounter
 	var cases struct {
 		Traces [][]struct {
-			Action string                    `json:"action"`
-			Args   []jsontext.Value          `json:"args"`
-			Want   map[string]jsontext.Value `json:"want"`
+			Action string           `json:"action"`
+			Args   []jsontext.Value `json:"args"`
+			Want   struct {
+				N *int `json:"n"`
+			} `json:"want"`
 			Result *struct {
 				Value  jsontext.Value `json:"value"`
 				Failed bool           `json:"failed"`
@@ -45,11 +46,14 @@ func TestQuintettoCounter(t *testing.T) {
 					if len(step.Args) != 1 {
 						t.Fatalf("step %d (%s): got %d arguments, want 1", index, step.Action, len(step.Args))
 					}
-					var arg0 int
-					if err := quintettoDecodeCounter(step.Args[0], &arg0); err != nil {
+					var arg0 *int
+					if err := json.Unmarshal(step.Args[0], &arg0); err != nil {
 						t.Fatalf("step %d (%s), argument %d: %v", index, step.Action, 0, err)
 					}
-					model.Inc(arg0)
+					if arg0 == nil {
+						t.Fatalf("step %d (%s), argument %d: missing Quint value", index, step.Action, 0)
+					}
+					model.Inc(*arg0)
 				case "init":
 					if len(step.Args) != 0 {
 						t.Fatalf("step %d (%s): got %d arguments, want 0", index, step.Action, len(step.Args))
@@ -58,28 +62,14 @@ func TestQuintettoCounter(t *testing.T) {
 				default:
 					t.Fatalf("step %d: unknown Quint action %q", index, step.Action)
 				}
-				if err := quintettoCompareCounter(step.Want["n"], model.N); err != nil {
-					t.Fatalf("step %d (%s), %s: %v", index, step.Action, "n", err)
+
+				if step.Want.N == nil {
+					t.Fatalf("step %d (%s), %s: missing Quint value", index, step.Action, "n")
+				}
+				if got, want := model.N, *step.Want.N; got != want {
+					t.Fatalf("step %d (%s), %s: got %v, want %v", index, step.Action, "n", got, want)
 				}
 			}
 		})
 	}
-}
-
-func quintettoDecodeCounter(raw jsontext.Value, target any) error {
-	if len(raw) == 0 || raw.Kind() == 'n' {
-		return fmt.Errorf("missing Quint value")
-	}
-	return json.Unmarshal(raw, target)
-}
-
-func quintettoCompareCounter[T comparable](raw jsontext.Value, actual T) error {
-	var expected T
-	if err := quintettoDecodeCounter(raw, &expected); err != nil {
-		return err
-	}
-	if actual != expected {
-		return fmt.Errorf("got %v, want %v", actual, expected)
-	}
-	return nil
 }

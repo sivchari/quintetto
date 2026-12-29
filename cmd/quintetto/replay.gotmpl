@@ -8,16 +8,20 @@ import (
 	{{- end}}
 	"encoding/json/jsontext"
 	"encoding/json/v2"
-	"fmt"
 	{{- if .Temporary}}
 	"os"
 	{{- end}}
 	{{- if .Compound}}
+	"fmt"
 	"reflect"
 	"strings"
 	{{- end}}
 	"strconv"
 	"testing"
+	{{- if .UsesSet}}
+
+	"github.com/sivchari/quintetto"
+	{{- end}}
 )
 
 {{if not .Temporary -}}
@@ -37,7 +41,11 @@ func TestQuintetto{{.Receiver}}(t *testing.T) {
 		Traces [][]struct {
 			Action string `json:"action"`
 			Args []jsontext.Value `json:"args"`
-			Want map[string]jsontext.Value `json:"want"`
+			Want struct {
+				{{- range .Fields}}
+				{{template "wantField" .}}
+				{{- end}}
+			} `json:"want"`
 			Result *struct {
 				Value jsontext.Value `json:"value"`
 				Failed bool `json:"failed"`
@@ -64,16 +72,22 @@ func TestQuintetto{{.Receiver}}(t *testing.T) {
 						t.Fatalf("step %d (%s): got %d arguments, want {{len .Params}}", index, step.Action, len(step.Args))
 					}
 					{{- range $i, $param := .Params}}
-					var arg{{$i}} {{$param.Type}}
 					{{- if $param.Scalar}}
-					if err := quintettoDecode{{$.Receiver}}(step.Args[{{$i}}], &arg{{$i}}); err != nil {
+					var arg{{$i}} *{{$param.Type}}
+					if err := json.Unmarshal(step.Args[{{$i}}], &arg{{$i}}); err != nil {
+						t.Fatalf("step %d (%s), argument %d: %v", index, step.Action, {{$i}}, err)
+					}
+					if arg{{$i}} == nil {
+						t.Fatalf("step %d (%s), argument %d: missing Quint value", index, step.Action, {{$i}})
+					}
 					{{- else}}
+					var arg{{$i}} {{$param.Type}}
 					if err := quintettoValue{{$.Receiver}}(step.Args[{{$i}}], reflect.ValueOf(&arg{{$i}}).Elem(), false); err != nil {
-					{{- end}}
 						t.Fatalf("step %d (%s), argument %d: %v", index, step.Action, {{$i}}, err)
 					}
 					{{- end}}
-					{{if .ReturnsValue}}value{{if .ReturnsError}}, callErr{{end}} := {{else if .ReturnsError}}callErr := {{end}}model.{{.Method}}({{range $i, $param := .Params}}{{if $i}}, {{end}}arg{{$i}}{{end}})
+					{{- end}}
+					{{if .ReturnsValue}}value{{if .ReturnsError}}, callErr{{end}} := {{else if .ReturnsError}}callErr := {{end}}model.{{.Method}}({{range $i, $param := .Params}}{{if $i}}, {{end}}{{if $param.Scalar}}*{{end}}arg{{$i}}{{end}})
 					{{- if or .ReturnsValue .ReturnsError}}
 					if step.Result == nil {
 						t.Fatalf("step %d (%s): missing expected Go result", index, step.Action)
@@ -87,12 +101,21 @@ func TestQuintetto{{.Receiver}}(t *testing.T) {
 					{{- if .ReturnsValue}}
 					if !step.Result.Failed {
 						{{- if .ScalarResult}}
-						if err := quintettoCompare{{$.Receiver}}(step.Result.Value, value); err != nil {
-						{{- else}}
-						if err := quintettoValue{{$.Receiver}}(step.Result.Value, reflect.ValueOf(&value).Elem(), true); err != nil {
-						{{- end}}
+						var expected *{{.ScalarResult}}
+						if err := json.Unmarshal(step.Result.Value, &expected); err != nil {
 							t.Fatalf("step %d (%s), return value: %v", index, step.Action, err)
 						}
+						if expected == nil {
+							t.Fatalf("step %d (%s), return value: missing Quint value", index, step.Action)
+						}
+						if value != *expected {
+							t.Fatalf("step %d (%s), return value: got %v, want %v", index, step.Action, value, *expected)
+						}
+						{{- else}}
+						if err := quintettoValue{{$.Receiver}}(step.Result.Value, reflect.ValueOf(&value).Elem(), true); err != nil {
+							t.Fatalf("step %d (%s), return value: %v", index, step.Action, err)
+						}
+						{{- end}}
 					}
 					{{- end}}
 				{{- end}}
@@ -100,33 +123,42 @@ func TestQuintetto{{.Receiver}}(t *testing.T) {
 					t.Fatalf("step %d: unknown Quint action %q", index, step.Action)
 				}
 				{{- range .Fields}}
-				{{- if .Scalar}}
-				if err := quintettoCompare{{$.Receiver}}(step.Want[{{quote .Name}}], model.{{.Field}}); err != nil {
-				{{- else}}
-				if err := quintettoValue{{$.Receiver}}(step.Want[{{quote .Name}}], reflect.ValueOf(&model.{{.Field}}).Elem(), true); err != nil {
-				{{- end}}
-					t.Fatalf("step %d (%s), %s: %v", index, step.Action, {{quote .Name}}, err)
-				}
+				{{template "compareField" .}}
 				{{- end}}
 			}
 		})
 	}
 }
 
-func quintettoDecode{{.Receiver}}(raw jsontext.Value, target any) error {
-	if len(raw) == 0 || raw.Kind() == 'n' {
-		return fmt.Errorf("missing Quint value")
-	}
-	return json.Unmarshal(raw, target)
-}
+{{define "wantField" -}}
+{{.Field}} {{if .Raw}}jsontext.Value{{else if .Type}}*{{.Type}}{{else}}*struct {
+	{{- range .Children}}
+	{{template "wantField" .}}
+	{{- end}}
+}{{end}} {{tag .Name}}
+{{- end}}
 
-func quintettoCompare{{.Receiver}}[T comparable](raw jsontext.Value, actual T) error {
-	var expected T
-	if err := quintettoDecode{{.Receiver}}(raw, &expected); err != nil {
-		return err
+{{define "compareField" -}}
+{{- if .Raw}}
+	if err := quintettoValue{{.Receiver}}(step.Want.{{.Path}}, reflect.ValueOf(&model.{{.Path}}).Elem(), true); err != nil {
+		t.Fatalf("step %d (%s), %s: %v", index, step.Action, {{quote .Label}}, err)
 	}
-	if actual != expected {
-		return fmt.Errorf("got %v, want %v", actual, expected)
+{{- else}}
+	if step.Want.{{.Path}} == nil {
+		t.Fatalf("step %d (%s), %s: missing Quint value", index, step.Action, {{quote .Label}})
 	}
-	return nil
-}
+	{{- if .SetMethod}}
+	if !step.Want.{{.Path}}.{{.SetMethod}}(model.{{.Path}}) {
+		t.Fatalf("step %d (%s), %s: got %v, want %v", index, step.Action, {{quote .Label}}, model.{{.Path}}, *step.Want.{{.Path}})
+	}
+	{{- else if .Children}}
+		{{- range .Children}}
+		{{template "compareField" .}}
+		{{- end}}
+	{{- else}}
+	if got, want := model.{{.Path}}, *step.Want.{{.Path}}; got != want {
+		t.Fatalf("step %d (%s), %s: got %v, want %v", index, step.Action, {{quote .Label}}, got, want)
+	}
+	{{- end}}
+{{- end}}
+{{- end}}

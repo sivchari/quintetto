@@ -128,16 +128,28 @@ func exported(name string) (string, error) {
 }
 
 type receiverBindings struct {
-	methods  map[string]methodSignature
-	fields   map[string]string
-	declared map[string]bool
+	methods map[string]methodSignature
+	fields  map[string]ast.Expr
+	types   map[string]ast.Expr
+}
+
+func (b receiverBindings) resolve(expr ast.Expr) ast.Expr {
+	for range len(b.types) + 1 {
+		id, ok := expr.(*ast.Ident)
+		if !ok || b.types[id.Name] == nil {
+			return expr
+		}
+		expr = b.types[id.Name]
+	}
+	return nil
 }
 
 func (b receiverBindings) scalar(typ string) bool {
-	if b.declared[typ] {
+	id, ok := b.resolve(ast.NewIdent(typ)).(*ast.Ident)
+	if !ok {
 		return false
 	}
-	switch typ {
+	switch id.Name {
 	case "bool", "string", "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr", "byte", "rune", "float32", "float64":
 		return true
 	default:
@@ -147,9 +159,9 @@ func (b receiverBindings) scalar(typ string) bool {
 
 func inspectReceiver(dir string, files []string, receiver string) (receiverBindings, error) {
 	bindings := receiverBindings{
-		methods:  make(map[string]methodSignature),
-		fields:   make(map[string]string),
-		declared: make(map[string]bool),
+		methods: make(map[string]methodSignature),
+		fields:  make(map[string]ast.Expr),
+		types:   make(map[string]ast.Expr),
 	}
 	fset := token.NewFileSet()
 	for _, file := range files {
@@ -161,13 +173,11 @@ func inspectReceiver(dir string, files []string, receiver string) (receiverBindi
 			if gen, ok := decl.(*ast.GenDecl); ok && gen.Tok == token.TYPE {
 				for _, spec := range gen.Specs {
 					typ := spec.(*ast.TypeSpec)
-					bindings.declared[typ.Name.Name] = true
+					bindings.types[typ.Name.Name] = typ.Type
 					if record, ok := typ.Type.(*ast.StructType); ok && typ.Name.Name == receiver {
 						for _, field := range record.Fields.List {
-							if id, ok := field.Type.(*ast.Ident); ok {
-								for _, name := range field.Names {
-									bindings.fields[name.Name] = id.Name
-								}
+							for _, name := range field.Names {
+								bindings.fields[name.Name] = field.Type
 							}
 						}
 					}

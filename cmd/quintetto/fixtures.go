@@ -71,13 +71,7 @@ type actionBinding struct {
 	Params       []parameter
 	ReturnsValue bool
 	ReturnsError bool
-	ScalarResult bool
-}
-
-type fieldBinding struct {
-	Name   string
-	Field  string
-	Scalar bool
+	ScalarResult string
 }
 
 type replayPlan struct {
@@ -86,6 +80,7 @@ type replayPlan struct {
 	Fixture   string
 	Temporary bool
 	Compound  bool
+	UsesSet   bool
 	Sets      bool
 	Maps      bool
 	Actions   []actionBinding
@@ -177,9 +172,10 @@ func planReplay(pkg, receiver, filename string, modules []quint.Module, bindings
 			return plan, fmt.Errorf("variables %q and %q both match Go field %s", other, name, field)
 		}
 		fields[field] = name
-		scalar := bindings.scalar(bindings.fields[field])
-		plan.Compound = plan.Compound || !scalar
-		plan.Fields = append(plan.Fields, fieldBinding{Name: name, Field: field, Scalar: scalar})
+		binding := bindings.bindField(fieldBinding{Name: name, Field: field, Receiver: receiver, Path: field, Label: name}, bindings.fields[field], state[name])
+		plan.Compound = plan.Compound || binding.needsDecoder()
+		plan.UsesSet = plan.UsesSet || binding.usesSet()
+		plan.Fields = append(plan.Fields, binding)
 	}
 
 	actions := make(map[string]string)
@@ -213,8 +209,11 @@ func planReplay(pkg, receiver, filename string, modules []quint.Module, bindings
 				plan.Compound = plan.Compound || !param.Scalar
 			}
 			if binding.ReturnsValue {
-				binding.ScalarResult = bindings.scalar(sig.Returns[0])
-				plan.Compound = plan.Compound || !binding.ScalarResult
+				if bindings.scalar(sig.Returns[0]) {
+					binding.ScalarResult = sig.Returns[0]
+				} else {
+					plan.Compound = true
+				}
 			}
 			plan.Actions = append(plan.Actions, binding)
 		}
@@ -297,7 +296,7 @@ func recordStep(plan replayPlan, actions map[string]actionBinding, state quint.S
 		step.Args = append(step.Args, arg)
 	}
 	for _, field := range plan.Fields {
-		want, err := fixtureValue(state.Variables[field.Name])
+		want, err := field.fixture(state.Variables[field.Name])
 		if err != nil {
 			return fixtureStep{}, fmt.Errorf("state variable %q: %w", field.Name, err)
 		}
@@ -343,7 +342,16 @@ var replaySource string
 //go:embed replay_values.gotmpl
 var replayValues string
 
-var replayTemplate = template.Must(template.New("replay").Funcs(template.FuncMap{"quote": strconv.Quote}).Parse(replaySource + "{{if .Compound}}" + replayValues + "{{end}}"))
+var replayTemplate = template.Must(template.New("replay").Funcs(template.FuncMap{
+	"quote": strconv.Quote,
+	"tag": func(name string) string {
+		tag := "json:" + strconv.Quote(name)
+		if strings.ContainsRune(tag, '`') {
+			return strconv.Quote(tag)
+		}
+		return "`" + tag + "`"
+	},
+}).Parse(replaySource + "{{if .Compound}}" + replayValues + "{{end}}"))
 
 func emitReplay(plan replayPlan) ([]byte, error) {
 	var out bytes.Buffer
