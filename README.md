@@ -33,6 +33,12 @@ to slices or arrays, maps to Go maps, and sets to slices, arrays or
 `map[T]struct{}`. Sets compare without regard to order. A failed Quint invariant
 stops test generation.
 
+For set comparisons backed by a slice or map of supported scalar elements,
+the generated test uses `quintetto.Set[T]` and its `Equal` or `EqualMap` method.
+Add the Quintetto module to the Go project with
+`go get github.com/sivchari/quintetto@latest` when using these generated
+comparisons. Use the same release for the CLI and the Go dependency.
+
 To check returns, declare a Quint state variable named `quintettoResult` with
 fields `failed: bool` and `value`. Update it with the expected result in the
 action. In such a model, replayed operations after initialization must return

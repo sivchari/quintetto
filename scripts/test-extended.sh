@@ -3,6 +3,7 @@ set -eu
 
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
+root=$PWD
 go build -o "$stage/quintetto" ./cmd/quintetto
 mkdir -p "$stage/target/lib"
 cd "$stage/target"
@@ -12,6 +13,7 @@ module example.com/ledger
 
 go 1.27
 EOF
+go mod edit -require=github.com/sivchari/quintetto@v0.0.0 -replace=github.com/sivchari/quintetto="$root"
 cat > lib/limit.qnt <<'EOF'
 module limit { pure val maxEntries = 2 }
 EOF
@@ -28,11 +30,11 @@ cat > ledger.qnt <<'EOF'
 module ledger {
   import rules.* from "./lib/rules"
   // import unused.* from "./ignored"
-  var account: { ledger: List[int], tags: Set[str], totals: int -> int }
+  var account: { ledger: List[int], tags: Set[str], byName: Set[str], groups: Set[List[int]], totals: int -> int }
   var quintettoResult: { failed: bool, value: int }
 
   action init = all {
-    account' = { ledger: List(), tags: Set("a", "b"), totals: Map() },
+    account' = { ledger: List(), tags: Set("a", "b"), byName: Set("a", "b"), groups: Set(List(1), List(2)), totals: Map() },
     quintettoResult' = { failed: false, value: 0 },
   }
 
@@ -42,6 +44,8 @@ module ledger {
       account' = {
         ledger: account.ledger.append(entry.delta),
         tags: account.tags.union(Set(entry.tag)),
+        byName: account.byName.union(Set(entry.tag)),
+        groups: account.groups,
         totals: account.totals.put(entry.delta, entry.delta + 1),
       },
       quintettoResult' = { failed: false, value: entry.delta + 1 },
@@ -71,19 +75,25 @@ type Entry struct {
 type Account struct {
 	Ledger []int
 	Tags []string
+	ByName map[string]struct{}
+	Groups [][]int
 	Totals map[int]int
 }
 type Ledger struct {
 	Account Account
 }
 func (l *Ledger) Init() {
-	l.Account = Account{Tags: []string{"b", "a"}, Totals: make(map[int]int)}
+	l.Account = Account{
+		Tags: []string{"b", "a"}, ByName: map[string]struct{}{"a": {}, "b": {}},
+		Groups: [][]int{{2}, {1}}, Totals: make(map[int]int),
+	}
 }
 func (l *Ledger) Add(entry Entry) (int, error) {
 	if len(l.Account.Ledger) >= 2 {
 		return 0, errors.New("ledger full")
 	}
 	l.Account.Ledger = append(l.Account.Ledger, entry.Delta)
+	l.Account.ByName[entry.Tag] = struct{}{}
 	for _, existing := range l.Account.Tags {
 		if existing == entry.Tag {
 			l.Account.Totals[entry.Delta] = entry.Delta + 1
@@ -98,6 +108,11 @@ EOF
 "$stage/quintetto" generate --max-samples 5 --max-steps 4 --n-traces 2 --seed 9 ledger.qnt
 "$stage/quintetto" check ledger.qnt
 go test -count=1 ./...
+grep -F 'step.Want.Account.Tags.Equal(model.Account.Tags)' ledger_quintetto_test.go
+grep -F 'step.Want.Account.ByName.EqualMap(model.Account.ByName)' ledger_quintetto_test.go
+grep -m 1 -F '"tags": [' testdata/ledger.quintetto.json
+grep -m 1 -F '"byName": [' testdata/ledger.quintetto.json
+grep -m 1 -F '"#set": [' testdata/ledger.quintetto.json
 cp ledger_quintetto_test.go "$stage/runner.go"
 cp testdata/ledger.quintetto.json "$stage/cases.json"
 
@@ -120,6 +135,12 @@ fi
 grep -F 'lib/limit.qnt changed' "$stage/check.log"
 
 cp ledger.go "$stage/correct.go"
+sed 's/Tags: \[\]string{"b", "a"}/Tags: []string{"b", "b"}/' "$stage/correct.go" > ledger.go
+if go test -count=1 ./... > "$stage/set.log" 2>&1; then
+    echo 'test accepted duplicate set elements' >&2
+    exit 1
+fi
+grep -m 1 -F 'record field tags: got' "$stage/set.log"
 sed 's/l.Account.Totals\[entry.Delta\] = entry.Delta + 1/l.Account.Totals[entry.Delta] = entry.Delta + 2/' "$stage/correct.go" > ledger.go
 if go test -count=1 ./... > "$stage/state.log" 2>&1; then
     echo 'test accepted an incorrect map value' >&2

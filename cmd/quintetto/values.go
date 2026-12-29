@@ -35,15 +35,11 @@ func fixtureValue(value quint.Value) (json.RawMessage, error) {
 					return nil, err
 				}
 				if marker != "#tup" {
-					for i, item := range list {
-						normalized, err := fixtureValue(item)
-						if err != nil {
-							return nil, err
-						}
-						list[i] = normalized
+					encoded, err := fixtureUnordered(list)
+					if err != nil {
+						return nil, err
 					}
-					slices.SortFunc(list, func(a, b json.RawMessage) int { return bytes.Compare(a, b) })
-					return json.Marshal(map[string][]json.RawMessage{marker: list})
+					return json.Marshal(map[string]json.RawMessage{marker: encoded})
 				}
 				return fixtureList(list)
 			}
@@ -79,4 +75,24 @@ func fixtureList(list []json.RawMessage) (json.RawMessage, error) {
 		list[i] = normalized
 	}
 	return json.Marshal(list)
+}
+
+func fixtureSet(payload json.RawMessage) (json.RawMessage, error) {
+	var items []json.RawMessage
+	if err := json.Unmarshal(payload, &items); err != nil {
+		return nil, err
+	}
+	return fixtureUnordered(items)
+}
+
+func fixtureUnordered(items []json.RawMessage) (json.RawMessage, error) {
+	for index, item := range items {
+		normalized, err := fixtureValue(item)
+		if err != nil {
+			return nil, err
+		}
+		items[index] = normalized
+	}
+	slices.SortFunc(items, func(a, b json.RawMessage) int { return bytes.Compare(a, b) })
+	return json.Marshal(items)
 }
