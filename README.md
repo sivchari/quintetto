@@ -34,7 +34,7 @@ to slices or arrays, maps to Go maps, and sets to slices, arrays or
 stops test generation.
 
 For set comparisons backed by a slice or map of supported scalar elements,
-the generated test uses `quintetto.Set[T]` and its `Equal` or `EqualMap` method.
+the generated test uses `quintetto.Set[T].Equal`.
 Add the Quintetto module to the Go project with
 `go get github.com/sivchari/quintetto@latest` when using these generated
 comparisons. Use the same release for the CLI and the Go dependency.

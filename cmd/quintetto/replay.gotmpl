@@ -8,6 +8,9 @@ import (
 	{{- end}}
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	{{- if .UsesMaps}}
+	"maps"
+	{{- end}}
 	{{- if .Temporary}}
 	"os"
 	{{- end}}
@@ -15,6 +18,9 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+	{{- end}}
+	{{- if .UsesSlices}}
+	"slices"
 	{{- end}}
 	"strconv"
 	"testing"
@@ -131,15 +137,15 @@ func TestQuintetto{{.Receiver}}(t *testing.T) {
 }
 
 {{define "wantField" -}}
-{{.Field}} {{if .Raw}}jsontext.Value{{else if .Type}}*{{.Type}}{{else}}*struct {
+{{.Field}} {{if .Type}}*{{.Type}}{{else if .Children}}*struct {
 	{{- range .Children}}
 	{{template "wantField" .}}
 	{{- end}}
-}{{end}} {{tag .Name}}
+}{{else}}jsontext.Value{{end}} {{tag .Name}}
 {{- end}}
 
 {{define "compareField" -}}
-{{- if .Raw}}
+{{- if and (not .Type) (not .Children)}}
 	if err := quintettoValue{{.Receiver}}(step.Want.{{.Path}}, reflect.ValueOf(&model.{{.Path}}).Elem(), true); err != nil {
 		t.Fatalf("step %d (%s), %s: %v", index, step.Action, {{quote .Label}}, err)
 	}
@@ -147,18 +153,23 @@ func TestQuintetto{{.Receiver}}(t *testing.T) {
 	if step.Want.{{.Path}} == nil {
 		t.Fatalf("step %d (%s), %s: missing Quint value", index, step.Action, {{quote .Label}})
 	}
-	{{- if .SetMethod}}
-	if !step.Want.{{.Path}}.{{.SetMethod}}(model.{{.Path}}) {
-		t.Fatalf("step %d (%s), %s: got %v, want %v", index, step.Action, {{quote .Label}}, model.{{.Path}}, *step.Want.{{.Path}})
-	}
-	{{- else if .Children}}
+	{{- if .Children}}
 		{{- range .Children}}
 		{{template "compareField" .}}
 		{{- end}}
 	{{- else}}
-	if got, want := model.{{.Path}}, *step.Want.{{.Path}}; got != want {
+	if got, want := model.{{.Path}}, *step.Want.{{.Path}}; {{template "fieldMismatch" .Compare}} {
 		t.Fatalf("step %d (%s), %s: got %v, want %v", index, step.Action, {{quote .Label}}, got, want)
 	}
 	{{- end}}
 {{- end}}
+{{- end}}
+
+{{define "fieldMismatch" -}}
+	{{- if eq . "set"}}!want.Equal(got)
+	{{- else if eq . "mapSet"}}!want.Equal(slices.Collect(maps.Keys(got)))
+	{{- else if eq . "slice"}}!slices.Equal(got, want)
+	{{- else if or (eq . "stringMap") (eq . "intMap")}}!maps.Equal(got, want)
+	{{- else}}got != want
+	{{- end -}}
 {{- end}}

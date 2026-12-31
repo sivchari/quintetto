@@ -13,31 +13,45 @@ import (
 )
 
 type fieldBinding struct {
-	Name      string
-	Field     string
-	Receiver  string
-	Path      string
-	Label     string
-	Type      string
-	SetMethod string
-	Children  []fieldBinding
+	Name     string
+	Field    string
+	Receiver string
+	Path     string
+	Label    string
+	Type     string
+	Compare  string
+	Children []fieldBinding
 }
 
-func (field fieldBinding) Raw() bool {
-	return field.Type == "" && len(field.Children) == 0
-}
-
-func (field fieldBinding) usesSet() bool {
-	return field.SetMethod != "" || len(field.Children) > 0
-}
-
-func (field fieldBinding) needsDecoder() bool {
-	return field.Raw() || slices.ContainsFunc(field.Children, fieldBinding.needsDecoder)
+func collectFieldImports(plan *replayPlan, field fieldBinding) {
+	switch field.Compare {
+	case "set":
+		plan.UsesSet = true
+	case "mapSet":
+		plan.UsesSet, plan.UsesMaps, plan.UsesSlices = true, true, true
+	case "slice":
+		plan.UsesSlices = true
+	case "stringMap", "intMap":
+		plan.UsesMaps = true
+	}
+	if field.Type == "" && len(field.Children) == 0 {
+		plan.Compound = true
+	}
+	for _, child := range field.Children {
+		collectFieldImports(plan, child)
+	}
 }
 
 func (b receiverBindings) bindField(field fieldBinding, expr ast.Expr, value json.RawMessage) fieldBinding {
 	if id, ok := expr.(*ast.Ident); ok && b.scalar(id.Name) {
 		field.Type = id.Name
+		return field
+	}
+	if bytes.HasPrefix(value, []byte("[")) {
+		field.Type = b.scalarSlice(expr)
+		if field.Type != "" {
+			field.Compare = "slice"
+		}
 		return field
 	}
 	if !bytes.HasPrefix(value, []byte("{")) {
@@ -48,7 +62,18 @@ func (b receiverBindings) bindField(field fieldBinding, expr ast.Expr, value jso
 		return field
 	}
 	if _, ok := record["#set"]; ok && len(record) == 1 {
-		field.Type, field.SetMethod = b.setBinding(expr)
+		field.Type, field.Compare = b.setBinding(expr)
+		return field
+	}
+	if _, ok := record["#map"]; ok && len(record) == 1 {
+		field.Type, field.Compare = b.mapBinding(expr)
+		return field
+	}
+	if _, ok := record["#tup"]; ok && len(record) == 1 {
+		field.Type = b.scalarSlice(expr)
+		if field.Type != "" {
+			field.Compare = "slice"
+		}
 		return field
 	}
 	recordType, ok := b.resolve(expr).(*ast.StructType)
@@ -72,7 +97,9 @@ func (b receiverBindings) bindField(field fieldBinding, expr ast.Expr, value jso
 		}
 		children = append(children, b.bindField(child, childExpr, record[name]))
 	}
-	if slices.ContainsFunc(children, fieldBinding.usesSet) {
+	if slices.ContainsFunc(children, func(child fieldBinding) bool {
+		return child.Type != "" || len(child.Children) > 0
+	}) {
 		field.Children = children
 	}
 	return field
@@ -80,7 +107,7 @@ func (b receiverBindings) bindField(field fieldBinding, expr ast.Expr, value jso
 
 func (b receiverBindings) setBinding(expr ast.Expr) (string, string) {
 	var elem ast.Expr
-	method := "Equal"
+	comparison := "set"
 	switch typ := b.resolve(expr).(type) {
 	case *ast.ArrayType:
 		if typ.Len != nil {
@@ -92,20 +119,63 @@ func (b receiverBindings) setBinding(expr ast.Expr) (string, string) {
 		if !ok || len(value.Fields.List) != 0 {
 			return "", ""
 		}
-		elem, method = typ.Key, "EqualMap"
+		elem, comparison = typ.Key, "mapSet"
 	default:
 		return "", ""
 	}
 	id, ok := elem.(*ast.Ident)
-	if !ok || !b.scalar(id.Name) {
+	if !ok || scalarSliceElement(b, id) == "" {
 		return "", ""
+	}
+	return "quintetto.Set[" + id.Name + "]", comparison
+}
+
+func (b receiverBindings) scalarSlice(expr ast.Expr) string {
+	typ, ok := b.resolve(expr).(*ast.ArrayType)
+	if !ok || typ.Len != nil {
+		return ""
+	}
+	id, ok := typ.Elt.(*ast.Ident)
+	if !ok {
+		return ""
+	}
+	if elem := scalarSliceElement(b, id); elem != "" {
+		return "[]" + elem
+	}
+	return ""
+}
+
+func scalarSliceElement(b receiverBindings, id *ast.Ident) string {
+	if !b.scalar(id.Name) {
+		return ""
 	}
 	// JSON v2 treats byte slices as binary values. Keep the original decoder
 	// for these bindings, which expect a sequence of Quint integers.
 	if underlying := b.resolve(id).(*ast.Ident).Name; underlying == "byte" || underlying == "uint8" {
+		return ""
+	}
+	return id.Name
+}
+
+func (b receiverBindings) mapBinding(expr ast.Expr) (string, string) {
+	typ, ok := b.resolve(expr).(*ast.MapType)
+	if !ok {
 		return "", ""
 	}
-	return "quintetto.Set[" + id.Name + "]", method
+	key, keyOK := typ.Key.(*ast.Ident)
+	value, valueOK := typ.Value.(*ast.Ident)
+	if !keyOK || !valueOK || !b.scalar(value.Name) || b.types[key.Name] != nil {
+		return "", ""
+	}
+	goType := "map[" + key.Name + "]" + value.Name
+	switch key.Name {
+	case "string":
+		return goType, "stringMap"
+	case "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64", "uintptr", "byte", "rune":
+		return goType, "intMap"
+	default:
+		return "", ""
+	}
 }
 
 func recordField(typ *ast.StructType, name string) (string, ast.Expr) {
@@ -138,23 +208,30 @@ func recordField(typ *ast.StructType, name string) (string, ast.Expr) {
 	return fieldName, expr
 }
 
-func (field fieldBinding) fixture(value json.RawMessage) (json.RawMessage, error) {
-	if !field.usesSet() {
+func fixtureField(field fieldBinding, value json.RawMessage) (json.RawMessage, error) {
+	if len(field.Children) == 0 && (field.Compare == "" || field.Compare == "slice") {
 		return fixtureValue(value)
 	}
 	var record map[string]json.RawMessage
 	if err := json.Unmarshal(value, &record); err != nil {
 		return nil, err
 	}
-	if field.SetMethod != "" {
+	switch field.Compare {
+	case "set", "mapSet":
 		items, ok := record["#set"]
 		if !ok || len(record) != 1 {
 			return nil, fmt.Errorf("expected a Quint set")
 		}
 		return fixtureSet(items)
+	case "stringMap", "intMap":
+		pairs, ok := record["#map"]
+		if !ok || len(record) != 1 {
+			return nil, fmt.Errorf("expected a Quint map")
+		}
+		return fixtureMapObject(pairs, field.Compare == "intMap")
 	}
 	for _, child := range field.Children {
-		entry, err := child.fixture(record[child.Name])
+		entry, err := fixtureField(child, record[child.Name])
 		if err != nil {
 			return nil, fmt.Errorf("record field %q: %w", child.Name, err)
 		}

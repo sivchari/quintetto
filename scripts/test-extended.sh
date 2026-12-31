@@ -108,8 +108,10 @@ EOF
 "$stage/quintetto" generate --max-samples 5 --max-steps 4 --n-traces 2 --seed 9 ledger.qnt
 "$stage/quintetto" check ledger.qnt
 go test -count=1 ./...
-grep -F 'step.Want.Account.Tags.Equal(model.Account.Tags)' ledger_quintetto_test.go
-grep -F 'step.Want.Account.ByName.EqualMap(model.Account.ByName)' ledger_quintetto_test.go
+grep -F 'model.Account.Tags, *step.Want.Account.Tags; !want.Equal(got)' ledger_quintetto_test.go
+grep -F 'model.Account.ByName, *step.Want.Account.ByName; !want.Equal(slices.Collect(maps.Keys(got)))' ledger_quintetto_test.go
+grep -F 'model.Account.Ledger, *step.Want.Account.Ledger; !slices.Equal(got, want)' ledger_quintetto_test.go
+grep -F 'model.Account.Totals, *step.Want.Account.Totals; !maps.Equal(got, want)' ledger_quintetto_test.go
 grep -m 1 -F '"tags": [' testdata/ledger.quintetto.json
 grep -m 1 -F '"byName": [' testdata/ledger.quintetto.json
 grep -m 1 -F '"#set": [' testdata/ledger.quintetto.json
@@ -146,7 +148,7 @@ if go test -count=1 ./... > "$stage/state.log" 2>&1; then
     echo 'test accepted an incorrect map value' >&2
     exit 1
 fi
-grep -m 1 -F 'record field totals: map entry' "$stage/state.log"
+grep -m 1 -F 'record field totals: got' "$stage/state.log"
 
 sed 's/return entry.Delta + 1, nil/return entry.Delta + 2, nil/' "$stage/correct.go" > ledger.go
 if go test -count=1 ./... > "$stage/return.log" 2>&1; then
