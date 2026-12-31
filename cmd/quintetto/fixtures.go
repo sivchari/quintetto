@@ -75,16 +75,18 @@ type actionBinding struct {
 }
 
 type replayPlan struct {
-	Package   string
-	Receiver  string
-	Fixture   string
-	Temporary bool
-	Compound  bool
-	UsesSet   bool
-	Sets      bool
-	Maps      bool
-	Actions   []actionBinding
-	Fields    []fieldBinding
+	Package    string
+	Receiver   string
+	Fixture    string
+	Temporary  bool
+	Compound   bool
+	UsesSet    bool
+	UsesMaps   bool
+	UsesSlices bool
+	Sets       bool
+	Maps       bool
+	Actions    []actionBinding
+	Fields     []fieldBinding
 }
 
 func sourceHash(source []byte) string {
@@ -173,8 +175,7 @@ func planReplay(pkg, receiver, filename string, modules []quint.Module, bindings
 		}
 		fields[field] = name
 		binding := bindings.bindField(fieldBinding{Name: name, Field: field, Receiver: receiver, Path: field, Label: name}, bindings.fields[field], state[name])
-		plan.Compound = plan.Compound || binding.needsDecoder()
-		plan.UsesSet = plan.UsesSet || binding.usesSet()
+		collectFieldImports(&plan, binding)
 		plan.Fields = append(plan.Fields, binding)
 	}
 
@@ -296,7 +297,7 @@ func recordStep(plan replayPlan, actions map[string]actionBinding, state quint.S
 		step.Args = append(step.Args, arg)
 	}
 	for _, field := range plan.Fields {
-		want, err := field.fixture(state.Variables[field.Name])
+		want, err := fixtureField(field, state.Variables[field.Name])
 		if err != nil {
 			return fixtureStep{}, fmt.Errorf("state variable %q: %w", field.Name, err)
 		}

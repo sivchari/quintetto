@@ -96,3 +96,35 @@ func fixtureUnordered(items []json.RawMessage) (json.RawMessage, error) {
 	slices.SortFunc(items, func(a, b json.RawMessage) int { return bytes.Compare(a, b) })
 	return json.Marshal(items)
 }
+
+func fixtureMapObject(payload json.RawMessage, integerKeys bool) (json.RawMessage, error) {
+	var entries [][]json.RawMessage
+	if err := json.Unmarshal(payload, &entries); err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage, len(entries))
+	for _, entry := range entries {
+		if len(entry) != 2 {
+			return nil, fmt.Errorf("invalid Quint map entry")
+		}
+		var key string
+		if integerKeys {
+			n, err := quint.BigInt(entry[0])
+			if err != nil {
+				return nil, fmt.Errorf("map key: %w", err)
+			}
+			key = n.String()
+		} else if err := json.Unmarshal(entry[0], &key); err != nil {
+			return nil, fmt.Errorf("map key: %w", err)
+		}
+		if _, duplicate := object[key]; duplicate {
+			return nil, fmt.Errorf("duplicate Quint map key %q", key)
+		}
+		value, err := fixtureValue(entry[1])
+		if err != nil {
+			return nil, fmt.Errorf("map entry %q: %w", key, err)
+		}
+		object[key] = value
+	}
+	return json.Marshal(object)
+}
