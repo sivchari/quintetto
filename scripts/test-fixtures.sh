@@ -12,9 +12,11 @@ go test ./...
 cp counter_quintetto_test.go "$stage/runner.go"
 cp testdata/counter.quintetto.json "$stage/cases.json"
 
-# The alternate evaluator must replay the same Go implementation.
-"$stage/quintetto" generate --backend rust --max-samples 2 --max-steps 3 counter.qnt
-grep -F '"backend": "rust"' testdata/counter.quintetto.json
+# Changing the simulation budget only changes the recorded cases.
+"$stage/quintetto" generate --max-samples 2 --max-steps 3 counter.qnt
+grep -F '"maxSamples": 2' testdata/counter.quintetto.json
+grep -F '"maxSteps": 3' testdata/counter.quintetto.json
+cmp "$stage/runner.go" counter_quintetto_test.go
 go test -count=1 ./...
 
 # A generation with the same inputs must leave both files identical.

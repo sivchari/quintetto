@@ -20,7 +20,6 @@ func commandArgs(args []string) (string, string, quint.Options, error) {
 	case "init":
 		flags.StringVar(&options.Main, "main", "", "entry module to scaffold")
 	case "generate", "test":
-		flags.StringVar(&options.Backend, "backend", "", "Quint evaluator (typescript or rust, default typescript)")
 		flags.StringVar(&options.Main, "main", "", "entry module to simulate")
 		flags.IntVar(&options.MaxSamples, "max-samples", options.MaxSamples, "maximum number of simulation runs")
 		flags.IntVar(&options.MaxSteps, "max-steps", options.MaxSteps, "maximum transitions in each run")
@@ -35,13 +34,6 @@ func commandArgs(args []string) (string, string, quint.Options, error) {
 	}
 	if flags.NArg() != 1 {
 		return "", "", options, usage
-	}
-	switch options.Backend {
-	case "", "typescript":
-		options.Backend = ""
-	case "rust":
-	default:
-		return "", "", options, fmt.Errorf("unknown Quint backend %q: expected typescript or rust", options.Backend)
 	}
 	traceLimitSet := false
 	flags.Visit(func(f *flag.Flag) {
