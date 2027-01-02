@@ -54,6 +54,9 @@ The saved JSON records these settings so a generation can be repeated.
 quintetto generate --max-samples 64 --max-steps 30 --n-traces 16 --seed 42 ./counter.qnt
 ```
 
+Quintetto embeds Quint through go-quint. Generating cases requires no
+separate Quint installation. Replay uses ordinary `go test`.
+
 The defaults are 16 samples, at most 20 steps, up to 16 retained traces (or
 the sample limit if lower) and seed 42. Use `--main` to select a module in an
 entry file with multiple modules.
